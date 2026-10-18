@@ -298,7 +298,10 @@
                 <span class="label">Theta Diario Cartera</span>
                 <span id="stat-net-theta" class="value" title="Dinero que tu cartera gana o pierde por día por paso del tiempo">$0.00/día</span>
             </div>
-            <button class="btn-action btn-danger-light" onclick="resetAccountPrompt()">🔄 Resetear ($100k)</button>
+            <button class="btn-action" onclick="exportAccountBackup()" title="Descargar copia de seguridad de tu cuenta">💾 Backup</button>
+            <button class="btn-action" onclick="triggerImportBackup()" title="Cargar copia de seguridad guardada">📂 Cargar</button>
+            <input type="file" id="import-file-input" style="display: none;" accept=".json" onchange="importAccountBackup(event)">
+            <button class="btn-action btn-danger-light" onclick="resetAccountPrompt()">🔄 Reset ($100k)</button>
         </div>
     </header>
 
@@ -1364,6 +1367,46 @@
                 renderHistory();
                 showToast("Cuenta restablecida a $100,000.", "🔄");
             }
+        }
+
+        // COPIAS DE SEGURIDAD / SINCRONIZACIÓN MULTIDISPOSITIVO
+        function exportAccountBackup() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(account, null, 2));
+            const dlAnchorElem = document.createElement('a');
+            dlAnchorElem.setAttribute("href", dataStr);
+            dlAnchorElem.setAttribute("download", `OptionSim_Backup_${new Date().toISOString().slice(0,10)}.json`);
+            dlAnchorElem.click();
+            showToast("Copia de seguridad descargada", "💾");
+        }
+
+        function triggerImportBackup() {
+            document.getElementById('import-file-input').click();
+        }
+
+        function importAccountBackup(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                try {
+                    const imported = JSON.parse(event.target.result);
+                    if (typeof imported.cash === 'number' && Array.isArray(imported.positions)) {
+                        account = imported;
+                        saveToLocalStorage();
+                        updateAccountUI();
+                        renderPortfolio();
+                        renderPendingOrders();
+                        renderHistory();
+                        showToast("¡Cartera cargada con éxito!", "✅");
+                    } else {
+                        alert("El archivo no tiene el formato de cuenta de OptionSim.");
+                    }
+                } catch (err) {
+                    alert("Error al procesar el archivo de respaldo.");
+                }
+            };
+            reader.readAsText(file);
+            e.target.value = '';
         }
 
         // AUTO-REFRESCO CADA 10 SEGUNDOS
