@@ -1,0 +1,9 @@
+{
+  "name": "optionsim-pro",
+  "version": "1.0.0",
+  "description": "Professional Real-Time Options Paper Trading Simulator",
+  "type": "module",
+  "scripts": {
+    "start": "python server.py"
+  }
+}

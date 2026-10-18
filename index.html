@@ -1,0 +1,1464 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OptionSim Pro | Simulador Profesional de Opciones en Tiempo Real</title>
+    <style>
+        :root {
+            --bg-body: #0d1117;
+            --bg-panel: #161b22;
+            --bg-card: #21262d;
+            --border: #30363d;
+            --border-highlight: #484f58;
+            --accent: #58a6ff;
+            --accent-hover: #1f6feb;
+            --purple: #8957e5;
+            --green: #238636;
+            --green-text: #3fb950;
+            --green-glow: rgba(46, 160, 67, 0.15);
+            --red: #da3633;
+            --red-text: #f85149;
+            --red-glow: rgba(248, 81, 73, 0.15);
+            --text-main: #f0f6fc;
+            --text-muted: #8b949e;
+            --text-dim: #6e7681;
+            --itm-call: rgba(35, 134, 54, 0.18);
+            --itm-put: rgba(218, 54, 51, 0.18);
+            --bid-color: #3fb950;
+            --ask-color: #f85149;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+        body { background-color: var(--bg-body); color: var(--text-main); font-size: 13px; min-height: 100vh; display: flex; flex-direction: column; }
+
+        /* HEADER & TOP NAVBAR */
+        .topbar {
+            background: var(--bg-panel); border-bottom: 1px solid var(--border);
+            padding: 10px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+        }
+        .brand { display: flex; align-items: center; gap: 12px; }
+        .brand-title { font-size: 16px; font-weight: 800; letter-spacing: 0.5px; color: #fff; display: flex; align-items: center; gap: 8px; }
+        .badge-realtime {
+            background: #238636; color: #fff; font-size: 10px; font-weight: 700;
+            padding: 3px 8px; border-radius: 12px; text-transform: uppercase; letter-spacing: 0.5px;
+            display: inline-flex; align-items: center; gap: 5px;
+        }
+        .badge-realtime.offline { background: #b08800; }
+        .pulse-dot { width: 6px; height: 6px; border-radius: 50%; background: #fff; animation: blink 1.4s infinite ease-in-out; }
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+        /* ACCOUNT METRICS */
+        .account-strip { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+        .acc-stat { display: flex; flex-direction: column; text-align: right; }
+        .acc-stat .label { font-size: 10px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px; }
+        .acc-stat .value { font-size: 14px; font-weight: 700; color: #fff; }
+        .text-pos { color: var(--green-text) !important; }
+        .text-neg { color: var(--red-text) !important; }
+
+        .btn-action {
+            background: var(--bg-card); border: 1px solid var(--border); color: var(--text-main);
+            padding: 6px 12px; border-radius: 6px; font-size: 11px; font-weight: 600; cursor: pointer; transition: 0.15s;
+        }
+        .btn-action:hover { background: var(--border); border-color: var(--border-highlight); }
+        .btn-danger-light:hover { background: var(--red); color: #fff; border-color: var(--red); }
+
+        /* TABS NAVIGATION */
+        .nav-tabs {
+            background: var(--bg-panel); border-bottom: 1px solid var(--border);
+            padding: 0 24px; display: flex; gap: 4px; overflow-x: auto;
+        }
+        .tab-link {
+            background: none; border: none; color: var(--text-muted); padding: 12px 16px;
+            font-size: 13px; font-weight: 600; cursor: pointer; border-bottom: 2px solid transparent;
+            display: flex; align-items: center; gap: 8px; transition: color 0.15s; white-space: nowrap;
+        }
+        .tab-link:hover { color: var(--text-main); }
+        .tab-link.active { color: #fff; border-bottom-color: var(--accent); }
+        .tab-counter {
+            background: var(--bg-card); color: var(--text-muted); font-size: 10px;
+            padding: 2px 6px; border-radius: 10px; font-weight: 700;
+        }
+        .tab-link.active .tab-counter { background: var(--accent); color: #fff; }
+
+        /* MAIN CONTAINER */
+        .main-wrapper { flex: 1; padding: 18px 24px; max-width: 1750px; margin: 0 auto; width: 100%; }
+
+        /* ASSET / QUOTE BAR */
+        .quote-bar {
+            background: var(--bg-panel); border: 1px solid var(--border); border-radius: 8px;
+            padding: 14px 18px; margin-bottom: 18px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;
+        }
+        .ticker-search-area { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .ticker-presets { display: flex; gap: 6px; flex-wrap: wrap; }
+        .btn-preset {
+            background: var(--bg-card); border: 1px solid var(--border); color: var(--text-muted);
+            padding: 4px 9px; border-radius: 4px; font-size: 11px; font-weight: 700; cursor: pointer; transition: 0.15s;
+        }
+        .btn-preset:hover, .btn-preset.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+        .search-box { display: flex; align-items: center; gap: 6px; margin-left: 10px; }
+        .search-input {
+            background: var(--bg-body); border: 1px solid var(--border); color: #fff;
+            padding: 6px 10px; border-radius: 4px; font-size: 12px; font-weight: 700; text-transform: uppercase; width: 90px;
+        }
+        .search-input:focus { outline: none; border-color: var(--accent); }
+
+        .quote-details { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
+        .quote-main { display: flex; align-items: baseline; gap: 10px; }
+        .quote-symbol { font-size: 18px; font-weight: 800; color: #fff; }
+        .quote-name { font-size: 12px; color: var(--text-muted); }
+        .quote-price { font-size: 22px; font-weight: 800; color: #fff; }
+        .quote-change { font-size: 13px; font-weight: 700; }
+
+        .quote-stats { display: flex; gap: 16px; font-size: 11px; color: var(--text-muted); }
+        .quote-stat-item span { color: var(--text-main); font-weight: 600; }
+
+        /* TRADING GRID (CHAIN + TICKET) */
+        .trading-grid { display: grid; grid-template-columns: 1fr 370px; gap: 18px; align-items: start; }
+        @media (max-width: 1200px) { .trading-grid { grid-template-columns: 1fr; } }
+
+        /* CHAIN PANEL */
+        .panel { background: var(--bg-panel); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+        .panel-header {
+            padding: 12px 16px; border-bottom: 1px solid var(--border);
+            display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+        }
+        .panel-title { font-size: 13px; font-weight: 700; color: #fff; display: flex; align-items: center; gap: 8px; }
+
+        .expirations-strip {
+            display: flex; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--border);
+            overflow-x: auto; background: rgba(0,0,0,0.15);
+        }
+        .btn-exp {
+            background: var(--bg-card); border: 1px solid var(--border); color: var(--text-muted);
+            padding: 7px 12px; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap; transition: 0.15s;
+        }
+        .btn-exp:hover { color: #fff; border-color: var(--border-highlight); }
+        .btn-exp.active { background: var(--purple); color: #fff; border-color: var(--purple); box-shadow: 0 0 8px rgba(137, 87, 229, 0.3); }
+
+        .chain-table-wrap { overflow-x: auto; max-height: 600px; }
+        .chain-table { width: 100%; border-collapse: collapse; text-align: center; font-size: 12px; }
+        .chain-table th {
+            background: #11141a; color: var(--text-muted); padding: 8px 6px; font-size: 11px; font-weight: 700;
+            position: sticky; top: 0; z-index: 5; border-bottom: 1px solid var(--border);
+        }
+        .chain-table td { padding: 8px 4px; border-bottom: 1px solid #20242e; white-space: nowrap; }
+
+        .header-calls { color: var(--green-text) !important; background: #0c1811 !important; border-bottom: 2px solid var(--green) !important; }
+        .header-puts { color: var(--red-text) !important; background: #1c0f10 !important; border-bottom: 2px solid var(--red) !important; }
+        .header-strike { background: #161b22 !important; color: #fff !important; }
+
+        .strike-cell { background: #141720; font-weight: 800; color: #fff; border-left: 1px solid var(--border); border-right: 1px solid var(--border); }
+        .itm-call-row { background: var(--itm-call); }
+        .itm-put-row { background: var(--itm-put); }
+
+        .clickable-price { cursor: pointer; font-weight: 700; transition: background 0.15s; border-radius: 3px; }
+        .bid-val { color: var(--bid-color); }
+        .ask-val { color: var(--ask-color); }
+        .bid-val:hover { background: rgba(63, 185, 80, 0.25) !important; color: #fff; }
+        .ask-val:hover { background: rgba(248, 81, 73, 0.25) !important; color: #fff; }
+
+        .greek-val { font-size: 11px; color: var(--text-dim); }
+
+        /* ORDER TICKET */
+        .order-ticket { background: var(--bg-panel); border: 1px solid var(--border); border-radius: 8px; padding: 18px; }
+        .ticket-header { border-bottom: 1px solid var(--border); padding-bottom: 12px; margin-bottom: 16px; }
+        .ticket-headline { font-size: 14px; font-weight: 800; color: #fff; }
+        .selected-contract-badge {
+            margin-top: 6px; font-size: 12px; font-weight: 700; color: var(--accent);
+            background: rgba(88, 166, 255, 0.1); border: 1px solid rgba(88, 166, 255, 0.25);
+            padding: 6px 10px; border-radius: 6px; display: inline-block; width: 100%;
+        }
+
+        .form-row { margin-bottom: 12px; }
+        .form-row label { display: block; font-size: 11px; font-weight: 600; color: var(--text-muted); margin-bottom: 5px; }
+        .form-control {
+            width: 100%; background: var(--bg-body); border: 1px solid var(--border); color: #fff;
+            padding: 9px 12px; border-radius: 6px; font-size: 12px; font-weight: 600;
+        }
+        .form-control:focus { outline: none; border-color: var(--accent); }
+        .form-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+        .order-action-selector { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 12px; }
+        .btn-act {
+            padding: 8px 4px; font-size: 11px; font-weight: 700; border-radius: 6px; cursor: pointer;
+            border: 1px solid var(--border); background: var(--bg-card); color: var(--text-muted); text-align: center;
+        }
+        .btn-act.selected-buy { background: var(--green); color: #fff; border-color: var(--green); }
+        .btn-act.selected-sell { background: var(--red); color: #fff; border-color: var(--red); }
+
+        .cost-breakdown {
+            background: rgba(0, 0, 0, 0.25); border: 1px solid var(--border); border-radius: 6px;
+            padding: 12px; margin-top: 14px; margin-bottom: 16px;
+        }
+        .cost-line { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-muted); margin-bottom: 4px; }
+        .cost-line.total { border-top: 1px solid var(--border); padding-top: 6px; margin-top: 6px; font-size: 13px; font-weight: 800; color: #fff; }
+
+        .btn-submit-order {
+            width: 100%; padding: 13px; font-size: 13px; font-weight: 800; border-radius: 6px;
+            border: none; cursor: pointer; color: #fff; background: var(--accent); transition: 0.15s; letter-spacing: 0.3px;
+        }
+        .btn-submit-order:hover { background: var(--accent-hover); }
+
+        /* PORTFOLIO & HISTORY TABLES */
+        .data-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 12px; }
+        .data-table th { background: #11141a; padding: 12px 14px; color: var(--text-muted); font-size: 11px; font-weight: 700; border-bottom: 1px solid var(--border); }
+        .data-table td { padding: 12px 14px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+        .data-table tr:hover { background: rgba(255, 255, 255, 0.02); }
+
+        .badge-type { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; text-transform: uppercase; }
+        .badge-call { background: var(--green-glow); color: var(--green-text); border: 1px solid rgba(46, 160, 67, 0.3); }
+        .badge-put { background: var(--red-glow); color: var(--red-text); border: 1px solid rgba(248, 81, 73, 0.3); }
+        .badge-long { background: rgba(88, 166, 255, 0.15); color: var(--accent); border: 1px solid rgba(88, 166, 255, 0.3); }
+        .badge-short { background: rgba(218, 54, 51, 0.15); color: var(--red-text); border: 1px solid rgba(218, 54, 51, 0.3); }
+
+        .btn-close-position {
+            background: var(--bg-card); border: 1px solid var(--border); color: #fff;
+            padding: 5px 10px; border-radius: 4px; font-size: 11px; font-weight: 700; cursor: pointer; transition: 0.15s;
+        }
+        .btn-close-position:hover { background: var(--red); border-color: var(--red); }
+
+        .btn-cancel-order {
+            background: var(--bg-card); border: 1px solid var(--border); color: var(--text-muted);
+            padding: 5px 10px; border-radius: 4px; font-size: 11px; font-weight: 700; cursor: pointer;
+        }
+        .btn-cancel-order:hover { background: var(--red); color: #fff; border-color: var(--red); }
+
+        /* TOAST NOTIFICATION */
+        .toast {
+            position: fixed; bottom: 24px; right: 24px; background: #21262d; border: 1px solid var(--border-highlight);
+            color: #fff; padding: 12px 20px; border-radius: 8px; font-size: 13px; font-weight: 600;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.5); z-index: 9999; display: none; align-items: center; gap: 10px;
+        }
+        .toast.show { display: flex; animation: slideIn 0.25s ease-out; }
+        @keyframes slideIn { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+        /* OPTIMIZACIÓN MÓVIL Y TABLET */
+        @media (max-width: 768px) {
+            .topbar { padding: 10px 14px; flex-direction: column; align-items: stretch; gap: 10px; }
+            .brand { justify-content: space-between; }
+            .account-strip { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; }
+            .account-strip .btn-action { grid-column: span 2; margin-top: 4px; padding: 8px; }
+            .acc-stat { text-align: left; }
+            .nav-tabs { padding: 0 14px; }
+            .tab-link { padding: 10px 12px; font-size: 12px; }
+            .main-wrapper { padding: 12px 14px; }
+            .quote-bar { padding: 12px; flex-direction: column; align-items: stretch; }
+            .quote-details { flex-direction: column; align-items: flex-start; gap: 12px; }
+            .quote-stats { flex-wrap: wrap; gap: 10px; }
+            .trading-grid { grid-template-columns: 1fr; gap: 14px; }
+            .chain-table th, .chain-table td { padding: 7px 3px; font-size: 11px; }
+            .clickable-price { padding: 4px 6px; }
+            .btn-submit-order { padding: 14px; font-size: 14px; }
+            .expirations-strip { -webkit-overflow-scrolling: touch; }
+            .chain-table-wrap { -webkit-overflow-scrolling: touch; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- BANNER DE CONEXIÓN SI SERVER.PY NO ESTÁ INICIADO -->
+    <div id="offline-banner" class="offline-notice">
+        <span>⚠️ <strong>Aviso de Conexión:</strong> El servidor local <code>server.py</code> no está respondiendo. Para cotizaciones reales de Yahoo Finance sin límites, ejecuta <code>start.bat</code>. Operando en modo simulación de contingencia.</span>
+        <button class="btn-action" onclick="checkBackendHealth()">Reintentar Conexión</button>
+    </div>
+
+    <!-- NAVBAR PRINCIPAL -->
+    <header class="topbar">
+        <div class="brand">
+            <div class="brand-title">
+                <span>⚡ OPTIONSIM PRO</span>
+            </div>
+            <div id="status-pill" class="badge-realtime">
+                <span class="pulse-dot"></span>
+                <span id="status-text">CONECTANDO...</span>
+            </div>
+            <span id="market-hours-badge" style="font-size: 11px; color: var(--text-muted); font-weight: 600;">NYSE/NASDAQ: VERIFICANDO...</span>
+        </div>
+
+        <div class="account-strip">
+            <div class="acc-stat">
+                <span class="label">Valor Total Cuenta</span>
+                <span id="stat-net-liq" class="value">$100,000.00</span>
+            </div>
+            <div class="acc-stat">
+                <span class="label">Efectivo Disponible</span>
+                <span id="stat-cash" class="value">$100,000.00</span>
+            </div>
+            <div class="acc-stat">
+                <span class="label">Colateral Reservado</span>
+                <span id="stat-collateral" class="value">$0.00</span>
+            </div>
+            <div class="acc-stat">
+                <span class="label">P&L Abierto</span>
+                <span id="stat-unrealized" class="value text-pos">$0.00 (0.0%)</span>
+            </div>
+            <div class="acc-stat">
+                <span class="label">Theta Diario Cartera</span>
+                <span id="stat-net-theta" class="value" title="Dinero que tu cartera gana o pierde por día por paso del tiempo">$0.00/día</span>
+            </div>
+            <button class="btn-action btn-danger-light" onclick="resetAccountPrompt()">🔄 Resetear ($100k)</button>
+        </div>
+    </header>
+
+    <!-- NAVEGACIÓN DE PESTAÑAS -->
+    <nav class="nav-tabs">
+        <button class="tab-link active" onclick="switchTab('chain')">
+            Cadena de Opciones
+        </button>
+        <button class="tab-link" onclick="switchTab('portfolio')">
+            Posiciones Abiertas <span id="badge-pos-count" class="tab-counter">0</span>
+        </button>
+        <button class="tab-link" onclick="switchTab('orders')">
+            Órdenes Pendientes <span id="badge-orders-count" class="tab-counter">0</span>
+        </button>
+        <button class="tab-link" onclick="switchTab('history')">
+            Historial de Operaciones <span id="badge-hist-count" class="tab-counter">0</span>
+        </button>
+    </nav>
+
+    <main class="main-wrapper">
+        <!-- BARRA DE COTIZACIÓN DEL ACTIVO -->
+        <section class="quote-bar">
+            <div class="ticker-search-area">
+                <div class="ticker-presets">
+                    <button class="btn-preset active" onclick="selectTicker('SPY')">SPY</button>
+                    <button class="btn-preset" onclick="selectTicker('QQQ')">QQQ</button>
+                    <button class="btn-preset" onclick="selectTicker('NVDA')">NVDA</button>
+                    <button class="btn-preset" onclick="selectTicker('TSLA')">TSLA</button>
+                    <button class="btn-preset" onclick="selectTicker('AAPL')">AAPL</button>
+                    <button class="btn-preset" onclick="selectTicker('AMZN')">AMZN</button>
+                    <button class="btn-preset" onclick="selectTicker('MSFT')">MSFT</button>
+                    <button class="btn-preset" onclick="selectTicker('META')">META</button>
+                    <button class="btn-preset" onclick="selectTicker('AMD')">AMD</button>
+                    <button class="btn-preset" onclick="selectTicker('PLTR')">PLTR</button>
+                </div>
+                <div class="search-box">
+                    <input id="ticker-input" type="text" class="search-input" placeholder="TICKER" maxlength="6" onkeydown="if(event.key==='Enter') searchTicker()">
+                    <button class="btn-action" onclick="searchTicker()">Buscar</button>
+                </div>
+            </div>
+
+            <div class="quote-details">
+                <div class="quote-main">
+                    <span id="q-symbol" class="quote-symbol">SPY</span>
+                    <span id="q-name" class="quote-name">SPDR S&P 500 ETF Trust</span>
+                    <span id="q-price" class="quote-price">$0.00</span>
+                    <span id="q-change" class="quote-change text-pos">+0.00 (+0.00%)</span>
+                </div>
+                <div class="quote-stats">
+                    <div class="quote-stat-item">Bid: <span id="q-bid">-</span></div>
+                    <div class="quote-stat-item">Ask: <span id="q-ask">-</span></div>
+                    <div class="quote-stat-item">Rango Día: <span id="q-range">-</span></div>
+                    <div class="quote-stat-item">Volumen: <span id="q-volume">-</span></div>
+                </div>
+                <button class="btn-action" onclick="refreshCurrentMarket()" title="Refrescar cotización y cadena">↻ Actualizar</button>
+            </div>
+        </section>
+
+        <!-- PESTAÑA: CADENA DE OPCIONES (TRADING) -->
+        <div id="tab-chain" class="tab-pane">
+            <div class="trading-grid">
+                <!-- PANEL IZQUIERDO: CADENA -->
+                <div class="panel">
+                    <div class="panel-header">
+                        <div class="panel-title">
+                            <span>CADENA DE OPCIONES EN TIEMPO REAL</span>
+                            <span id="chain-dte-label" style="font-size: 11px; color: var(--text-muted); font-weight: normal;">(DTE: -)</span>
+                        </div>
+                        <div style="font-size: 11px; color: var(--text-muted); display: flex; gap: 14px;">
+                            <span>🟢 Click en <strong>Ask</strong> para Comprar</span>
+                            <span>🔴 Click en <strong>Bid</strong> para Vender</span>
+                        </div>
+                    </div>
+
+                    <!-- SELECTOR DE VENCIMIENTOS REALES -->
+                    <div id="expirations-container" class="expirations-strip">
+                        <span style="font-size: 11px; color: var(--text-muted); padding: 6px;">Cargando vencimientos de mercado...</span>
+                    </div>
+
+                    <!-- TABLA DE STRIKES CALLS Y PUTS -->
+                    <div class="chain-table-wrap">
+                        <table class="chain-table">
+                            <thead>
+                                <tr>
+                                    <th colspan="6" class="header-calls">CALLS</th>
+                                    <th class="header-strike">STRIKE</th>
+                                    <th colspan="6" class="header-puts">PUTS</th>
+                                </tr>
+                                <tr>
+                                    <th class="header-calls">Δ Delta</th>
+                                    <th class="header-calls">Θ Theta</th>
+                                    <th class="header-calls">IV</th>
+                                    <th class="header-calls">Vol</th>
+                                    <th class="header-calls">Bid</th>
+                                    <th class="header-calls">Ask</th>
+                                    <th class="header-strike">Strike ($)</th>
+                                    <th class="header-puts">Bid</th>
+                                    <th class="header-puts">Ask</th>
+                                    <th class="header-puts">Vol</th>
+                                    <th class="header-puts">IV</th>
+                                    <th class="header-puts">Θ Theta</th>
+                                    <th class="header-puts">Δ Delta</th>
+                                </tr>
+                            </thead>
+                            <tbody id="chain-table-body">
+                                <tr><td colspan="13" style="padding: 40px; color: var(--text-muted);">Cargando opciones del mercado...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- PANEL DERECHO: TICKET DE ORDEN -->
+                <div class="order-ticket">
+                    <div class="ticket-header">
+                        <div class="ticket-headline">Ticket de Ejecución</div>
+                        <div id="ticket-contract-desc" class="selected-contract-badge">Selecciona una opción en la cadena</div>
+                    </div>
+
+                    <div class="form-row">
+                        <label>Estrategia / Acción de la Orden</label>
+                        <div class="order-action-selector">
+                            <button id="btn-act-bto" class="btn-act selected-buy" onclick="setOrderAction('BTO')">BUY TO OPEN<br><small style="font-weight: normal;">(Comprar)</small></button>
+                            <button id="btn-act-sto" class="btn-act" onclick="setOrderAction('STO')">SELL TO OPEN<br><small style="font-weight: normal;">(Vender Corto)</small></button>
+                        </div>
+                    </div>
+
+                    <div class="form-grid-2 form-row">
+                        <div>
+                            <label>Tipo de Orden</label>
+                            <select id="ord-type" class="form-control" onchange="toggleOrderType()">
+                                <option value="MARKET">Market (Mercado)</option>
+                                <option value="LIMIT">Limit (Límite)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label>Contratos (x100 acc.)</label>
+                            <input id="ord-qty" type="number" class="form-control" value="1" min="1" max="1000" oninput="recalcOrderTicket()">
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <label>Precio por Acción ($)</label>
+                        <input id="ord-price" type="number" step="0.01" class="form-control" value="0.00" oninput="recalcOrderTicket()">
+                        <small id="price-hint" style="font-size: 10px; color: var(--text-muted); display: block; margin-top: 3px;">Se completará al precio Ask/Bid seleccionado</small>
+                    </div>
+
+                    <!-- DESGLOSE DE COSTOS Y RIESGO -->
+                    <div class="cost-breakdown">
+                        <div class="cost-line">
+                            <span>Prima Bruta (x100 acc):</span>
+                            <span id="calc-premium-gross">$0.00</span>
+                        </div>
+                        <div class="cost-line">
+                            <span>Comisión Broker ($0.65/ctto):</span>
+                            <span id="calc-commission">$0.65</span>
+                        </div>
+                        <div class="cost-line">
+                            <span>Requisito de Colateral (Margen):</span>
+                            <span id="calc-collateral-req">$0.00</span>
+                        </div>
+                        <div class="cost-line total">
+                            <span id="calc-net-label">Total Débito Estimado:</span>
+                            <span id="calc-total-amount">$0.00</span>
+                        </div>
+                    </div>
+
+                    <button id="btn-submit-order" class="btn-submit-order" onclick="submitOrderTicket()">ENVIAR ORDEN AL MERCADO</button>
+                    <div style="font-size: 10px; color: var(--text-dim); text-align: center; margin-top: 8px;">
+                        Comisiones reales simuladas ($0.65/contrato). Ejecución sujeta a Bid/Ask real.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- PESTAÑA: POSICIONES ABIERTAS -->
+        <div id="tab-portfolio" class="tab-pane" style="display: none;">
+            <div class="panel">
+                <div class="panel-header">
+                    <div class="panel-title">PORTAFOLIO DE POSICIONES ABIERTAS (EN VIVO)</div>
+                    <div style="font-size: 11px; color: var(--text-muted);">
+                        Valoración Mark-to-Market continua con precios reales
+                    </div>
+                </div>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Activo / Contrato</th>
+                            <th>Posición</th>
+                            <th>Strike</th>
+                            <th>Vencimiento (DTE)</th>
+                            <th>Cant.</th>
+                            <th>Precio Entrada</th>
+                            <th>Precio Actual (Mark)</th>
+                            <th>Valor Posición</th>
+                            <th>P&L No Realizado</th>
+                            <th>Delta Cartera</th>
+                            <th>Theta / Día</th>
+                            <th>Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody id="portfolio-table-body">
+                        <tr><td colspan="12" style="text-align: center; padding: 30px; color: var(--text-muted);">No tienes posiciones abiertas en este momento.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- PESTAÑA: ÓRDENES PENDIENTES (WORKING ORDERS) -->
+        <div id="tab-orders" class="tab-pane" style="display: none;">
+            <div class="panel">
+                <div class="panel-header">
+                    <div class="panel-title">ÓRDENES LÍMITE EN ESPERA DE EJECUCIÓN</div>
+                    <div style="font-size: 11px; color: var(--text-muted);">
+                        Se ejecutarán automáticamente cuando el precio real de mercado toque tu límite
+                    </div>
+                </div>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>ID / Hora</th>
+                            <th>Contrato</th>
+                            <th>Acción</th>
+                            <th>Cant.</th>
+                            <th>Tipo</th>
+                            <th>Precio Límite</th>
+                            <th>Precio Mercado Actual</th>
+                            <th>Estado</th>
+                            <th>Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody id="orders-table-body">
+                        <tr><td colspan="9" style="text-align: center; padding: 30px; color: var(--text-muted);">No hay órdenes pendientes.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- PESTAÑA: HISTORIAL DE OPERACIONES -->
+        <div id="tab-history" class="tab-pane" style="display: none;">
+            <div class="panel">
+                <div class="panel-header">
+                    <div class="panel-title">REGISTRO DE OPERACIONES CERRADAS Y RENDIMIENTO</div>
+                    <div id="hist-summary-metrics" style="font-size: 12px; font-weight: 700; color: #fff;">
+                        Total Realizado: $0.00 | Tasa de Acierto: 0%
+                    </div>
+                </div>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Fecha Cierre</th>
+                            <th>Contrato</th>
+                            <th>Estrategia</th>
+                            <th>Cant.</th>
+                            <th>Precio Entrada</th>
+                            <th>Precio Cierre</th>
+                            <th>Comisiones</th>
+                            <th>P&L Realizado ($)</th>
+                            <th>Retorno (%)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="history-table-body">
+                        <tr><td colspan="9" style="text-align: center; padding: 30px; color: var(--text-muted);">El historial está vacío. Cierra posiciones para registrar métricas.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- NOTIFICACIÓN TOAST -->
+    <div id="toast" class="toast">
+        <span id="toast-icon">ℹ️</span>
+        <span id="toast-message">Mensaje del sistema</span>
+    </div>
+
+    <script>
+        // ESTADO GLOBAL DE LA CUENTA
+        const INITIAL_BALANCE = 100000.00;
+        const COMMISSION_PER_CONTRACT = 0.65;
+
+        let account = {
+            cash: INITIAL_BALANCE,
+            collateral: 0.00,
+            positions: [],
+            pendingOrders: [],
+            history: []
+        };
+
+        // ESTADO DE MERCADO Y SELECCIÓN
+        let currentTicker = 'SPY';
+        let currentQuote = null;
+        let currentExpirations = [];
+        let selectedExpiration = null;
+        let chainCalls = [];
+        let chainPuts = [];
+        let selectedContract = null; // { symbol, type, strike, expiration, dte, bid, ask, last, iv, delta, theta }
+        let currentOrderAction = 'BTO'; // 'BTO' (Buy to Open) or 'STO' (Sell to Open)
+
+        let isBackendConnected = false;
+        let autoRefreshInterval = null;
+
+        // INICIALIZACIÓN
+        window.addEventListener('DOMContentLoaded', () => {
+            loadFromLocalStorage();
+            checkBackendHealth().then(() => {
+                selectTicker('SPY');
+                startAutoRefresh();
+            });
+            updateAccountUI();
+        });
+
+        // VERIFICAR CONEXIÓN CON SERVER.PY
+        async function checkBackendHealth() {
+            try {
+                const resp = await fetch('/api/health', { cache: 'no-store' });
+                if (resp.ok) {
+                    isBackendConnected = true;
+                    document.getElementById('status-pill').className = 'badge-realtime';
+                    document.getElementById('status-text').innerText = 'EN LÍNEA (YAHOO REAL)';
+                    document.getElementById('offline-banner').style.display = 'none';
+                    return true;
+                }
+            } catch (err) {
+                // Modo offline / simulación si no está corriendo el backend
+                isBackendConnected = false;
+                document.getElementById('status-pill').className = 'badge-realtime offline';
+                document.getElementById('status-text').innerText = 'MODO LOCAL';
+                document.getElementById('offline-banner').style.display = 'flex';
+                return false;
+            }
+        }
+
+        // CAMBIO DE TICKER
+        async function selectTicker(ticker) {
+            currentTicker = ticker.toUpperCase().trim();
+            document.querySelectorAll('.btn-preset').forEach(b => {
+                b.classList.toggle('active', b.innerText === currentTicker);
+            });
+            document.getElementById('ticker-input').value = currentTicker;
+            await loadMarketData(currentTicker);
+        }
+
+        function searchTicker() {
+            const val = document.getElementById('ticker-input').value.trim();
+            if (val) selectTicker(val);
+        }
+
+        // CARGA DE DATOS REALES DE MERCADO
+        async function loadMarketData(symbol, expDate = null) {
+            showToast(`Cargando datos reales para ${symbol}...`, '⏳');
+            try {
+                let url = `/api/options?symbol=${symbol}`;
+                if (expDate) url += `&date=${expDate}`;
+
+                const resp = await fetch(url);
+                if (!resp.ok) {
+                    const err = await resp.json();
+                    throw new Error(err.error || 'Error de datos');
+                }
+
+                const data = await resp.json();
+                isBackendConnected = true;
+                document.getElementById('status-pill').className = 'badge-realtime';
+                document.getElementById('status-text').innerText = 'EN LÍNEA (YAHOO REAL)';
+                document.getElementById('offline-banner').style.display = 'none';
+
+                currentQuote = data.quote;
+                currentExpirations = data.expirations || [];
+                selectedExpiration = data.selectedExpiration;
+                chainCalls = data.calls || [];
+                chainPuts = data.puts || [];
+
+                renderQuoteBar();
+                renderExpirations(data.dte);
+                renderOptionChain();
+                checkPendingOrdersTrigger();
+                updateOpenPositionsPrices();
+                showToast(`Datos actualizados para ${symbol}`, '✅');
+            } catch (err) {
+                console.warn("Fallo conectando al backend:", err);
+                fallbackSimulation(symbol);
+            }
+        }
+
+        function refreshCurrentMarket() {
+            loadMarketData(currentTicker, selectedExpiration);
+        }
+
+        // RENDERIZAR BARRA DE COTIZACIÓN
+        function renderQuoteBar() {
+            if (!currentQuote) return;
+            document.getElementById('q-symbol').innerText = currentTicker;
+            document.getElementById('q-name').innerText = currentQuote.name || currentTicker;
+            document.getElementById('q-price').innerText = `$${currentQuote.price.toFixed(2)}`;
+
+            const chgEl = document.getElementById('q-change');
+            const sign = currentQuote.change >= 0 ? '+' : '';
+            chgEl.innerText = `${sign}$${currentQuote.change.toFixed(2)} (${sign}${currentQuote.changePercent.toFixed(2)}%)`;
+            chgEl.className = `quote-change ${currentQuote.change >= 0 ? 'text-pos' : 'text-neg'}`;
+
+            document.getElementById('q-bid').innerText = `$${(currentQuote.bid || currentQuote.price).toFixed(2)}`;
+            document.getElementById('q-ask').innerText = `$${(currentQuote.ask || currentQuote.price).toFixed(2)}`;
+            document.getElementById('q-range').innerText = `$${currentQuote.low.toFixed(2)} - $${currentQuote.high.toFixed(2)}`;
+            document.getElementById('q-volume').innerText = Number(currentQuote.volume || 0).toLocaleString();
+
+            const stateText = currentQuote.marketState === 'REGULAR' ? '🟢 ABIERTO (Horario Regular)' : '🔴 CERRADO';
+            document.getElementById('market-hours-badge').innerText = `NYSE/NASDAQ: ${stateText}`;
+        }
+
+        // RENDERIZAR VENCIMIENTOS
+        function renderExpirations(currentDte) {
+            const container = document.getElementById('expirations-container');
+            container.innerHTML = '';
+
+            if (!currentExpirations.length) {
+                container.innerHTML = '<span style="font-size: 11px; color: var(--text-muted);">Sin vencimientos disponibles.</span>';
+                return;
+            }
+
+            const nowSec = Date.now() / 1000;
+            currentExpirations.forEach((ts, idx) => {
+                const dateObj = new Date(ts * 1000);
+                const dte = Math.max(0, Math.round((ts - nowSec) / 86400));
+                const monthStr = dateObj.toLocaleDateString('es-ES', { month: 'short' }).toUpperCase();
+                const dayStr = dateObj.getDate();
+
+                const btn = document.createElement('button');
+                btn.className = `btn-exp ${ts === selectedExpiration ? 'active' : ''}`;
+                btn.innerHTML = `${dayStr} ${monthStr} <span style="opacity: 0.75; font-size: 10px;">(${dte} DTE)</span>`;
+                btn.onclick = () => {
+                    selectedExpiration = ts;
+                    loadMarketData(currentTicker, ts);
+                };
+                container.appendChild(btn);
+            });
+
+            document.getElementById('chain-dte-label').innerText = `(DTE actual: ${currentDte || '-'} días)`;
+        }
+
+        // RENDERIZAR CADENA DE OPCIONES (STRIKES)
+        function renderOptionChain() {
+            const tbody = document.getElementById('chain-table-body');
+            tbody.innerHTML = '';
+
+            if (!chainCalls.length && !chainPuts.length) {
+                tbody.innerHTML = '<tr><td colspan="13" style="padding: 30px; color: var(--text-muted);">No hay contratos disponibles para esta expiración.</td></tr>';
+                return;
+            }
+
+            // Unificar todos los strikes
+            const strikeMap = {};
+            chainCalls.forEach(c => {
+                strikeMap[c.strike] = strikeMap[c.strike] || {};
+                strikeMap[c.strike].call = c;
+            });
+            chainPuts.forEach(p => {
+                strikeMap[p.strike] = strikeMap[p.strike] || {};
+                strikeMap[p.strike].put = p;
+            });
+
+            const sortedStrikes = Object.keys(strikeMap).map(Number).sort((a,b) => a - b);
+            const spot = currentQuote ? currentQuote.price : 100.0;
+
+            // Filtrar strikes para no saturar si hay más de 50 (centrados en el precio actual)
+            let strikesToShow = sortedStrikes;
+            if (sortedStrikes.length > 36) {
+                const closestIdx = sortedStrikes.reduce((prev, curr, idx) => 
+                    Math.abs(curr - spot) < Math.abs(sortedStrikes[prev] - spot) ? idx : prev, 0);
+                const start = Math.max(0, closestIdx - 18);
+                const end = Math.min(sortedStrikes.length, closestIdx + 19);
+                strikesToShow = sortedStrikes.slice(start, end);
+            }
+
+            strikesToShow.forEach(strike => {
+                const call = strikeMap[strike].call;
+                const put = strikeMap[strike].put;
+
+                const isCallITM = spot > strike;
+                const isPutITM = spot < strike;
+
+                const tr = document.createElement('tr');
+
+                // Celdas Call
+                const callDelta = call ? call.delta : '-';
+                const callTheta = call ? call.theta : '-';
+                const callIv = call ? `${call.iv}%` : '-';
+                const callVol = call ? call.volume : 0;
+                const callBid = call ? call.bid.toFixed(2) : '-';
+                const callAsk = call ? call.ask.toFixed(2) : '-';
+
+                // Celdas Put
+                const putBid = put ? put.bid.toFixed(2) : '-';
+                const putAsk = put ? put.ask.toFixed(2) : '-';
+                const putVol = put ? put.volume : 0;
+                const putIv = put ? `${put.iv}%` : '-';
+                const putTheta = put ? put.theta : '-';
+                const putDelta = put ? put.delta : '-';
+
+                tr.innerHTML = `
+                    <td class="greek-val ${isCallITM ? 'itm-call-row' : ''}">${callDelta}</td>
+                    <td class="greek-val ${isCallITM ? 'itm-call-row' : ''}">${callTheta}</td>
+                    <td class="${isCallITM ? 'itm-call-row' : ''}" style="color: var(--text-dim);">${callIv}</td>
+                    <td class="${isCallITM ? 'itm-call-row' : ''}">${callVol}</td>
+                    <td class="clickable-price bid-val ${isCallITM ? 'itm-call-row' : ''}" onclick="selectOptionContract(${strike}, 'CALL', ${call ? call.bid : 0}, 'BID')">$${callBid}</td>
+                    <td class="clickable-price ask-val ${isCallITM ? 'itm-call-row' : ''}" onclick="selectOptionContract(${strike}, 'CALL', ${call ? call.ask : 0}, 'ASK')">$${callAsk}</td>
+                    
+                    <td class="strike-cell">$${strike.toFixed(2)}</td>
+
+                    <td class="clickable-price bid-val ${isPutITM ? 'itm-put-row' : ''}" onclick="selectOptionContract(${strike}, 'PUT', ${put ? put.bid : 0}, 'BID')">$${putBid}</td>
+                    <td class="clickable-price ask-val ${isPutITM ? 'itm-put-row' : ''}" onclick="selectOptionContract(${strike}, 'PUT', ${put ? put.ask : 0}, 'ASK')">$${putAsk}</td>
+                    <td class="${isPutITM ? 'itm-put-row' : ''}">${putVol}</td>
+                    <td class="${isPutITM ? 'itm-put-row' : ''}" style="color: var(--text-dim);">${putIv}</td>
+                    <td class="greek-val ${isPutITM ? 'itm-put-row' : ''}">${putTheta}</td>
+                    <td class="greek-val ${isPutITM ? 'itm-put-row' : ''}">${putDelta}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // SELECCIONAR CONTRATO DESDE LA CADENA
+        function selectOptionContract(strike, type, price, clickedSide) {
+            const list = type === 'CALL' ? chainCalls : chainPuts;
+            const contract = list.find(x => Math.abs(x.strike - strike) < 0.001) || {};
+
+            selectedContract = {
+                symbol: currentTicker,
+                type: type,
+                strike: strike,
+                expirationTs: selectedExpiration,
+                bid: contract.bid || price,
+                ask: contract.ask || price,
+                last: contract.lastPrice || price,
+                iv: contract.iv || 30.0,
+                delta: contract.delta || 0.5,
+                theta: contract.theta || -0.05,
+                contractSymbol: contract.contractSymbol || `${currentTicker}_${strike}_${type}`
+            };
+
+            const expDate = selectedExpiration ? new Date(selectedExpiration * 1000).toLocaleDateString('es-ES') : 'Próx.';
+            document.getElementById('ticket-contract-desc').innerText = 
+                `${currentTicker} $${strike.toFixed(2)} ${type} (Vence: ${expDate})`;
+
+            // Si hizo click en Ask -> Asumir intención de COMPRA (BTO)
+            // Si hizo click en Bid -> Asumir intención de VENTA (STO)
+            if (clickedSide === 'ASK') {
+                setOrderAction('BTO');
+                document.getElementById('ord-price').value = (selectedContract.ask || 0.05).toFixed(2);
+            } else {
+                setOrderAction('STO');
+                document.getElementById('ord-price').value = (selectedContract.bid || 0.05).toFixed(2);
+            }
+
+            recalcOrderTicket();
+        }
+
+        function setOrderAction(action) {
+            currentOrderAction = action;
+            const btnBto = document.getElementById('btn-act-bto');
+            const btnSto = document.getElementById('btn-act-sto');
+
+            if (action === 'BTO') {
+                btnBto.className = 'btn-act selected-buy';
+                btnSto.className = 'btn-act';
+                document.getElementById('btn-submit-order').innerText = 'COMPRAR PARA ABRIR (BTO)';
+                document.getElementById('btn-submit-order').style.background = 'var(--green)';
+                if (selectedContract && document.getElementById('ord-type').value === 'MARKET') {
+                    document.getElementById('ord-price').value = (selectedContract.ask || 0.05).toFixed(2);
+                }
+            } else {
+                btnBto.className = 'btn-act';
+                btnSto.className = 'btn-act selected-sell';
+                document.getElementById('btn-submit-order').innerText = 'VENDER CORTO PARA ABRIR (STO)';
+                document.getElementById('btn-submit-order').style.background = 'var(--red)';
+                if (selectedContract && document.getElementById('ord-type').value === 'MARKET') {
+                    document.getElementById('ord-price').value = (selectedContract.bid || 0.05).toFixed(2);
+                }
+            }
+            recalcOrderTicket();
+        }
+
+        function toggleOrderType() {
+            const ordType = document.getElementById('ord-type').value;
+            const priceInput = document.getElementById('ord-price');
+            const hint = document.getElementById('price-hint');
+
+            if (ordType === 'MARKET') {
+                priceInput.readOnly = true;
+                hint.innerText = 'Se completará al precio Ask/Bid del mercado en tiempo real';
+                if (selectedContract) {
+                    priceInput.value = (currentOrderAction === 'BTO' ? selectedContract.ask : selectedContract.bid).toFixed(2);
+                }
+            } else {
+                priceInput.readOnly = false;
+                hint.innerText = 'Orden Límite: solo se ejecuta si el mercado alcanza o mejora tu precio';
+            }
+            recalcOrderTicket();
+        }
+
+        // CÁLCULO DE COSTO Y MARGEN EN EL TICKET
+        function recalcOrderTicket() {
+            if (!selectedContract) return;
+
+            const qty = Math.max(1, parseInt(document.getElementById('ord-qty').value) || 1);
+            const price = Math.max(0.01, parseFloat(document.getElementById('ord-price').value) || 0.01);
+            const premiumTotal = price * 100 * qty;
+            const commission = COMMISSION_PER_CONTRACT * qty;
+
+            document.getElementById('calc-premium-gross').innerText = `$${premiumTotal.toFixed(2)}`;
+            document.getElementById('calc-commission').innerText = `$${commission.toFixed(2)}`;
+
+            if (currentOrderAction === 'BTO') {
+                // Compra: pagas prima + comisión. Colateral necesario: $0
+                document.getElementById('calc-collateral-req').innerText = `$0.00`;
+                document.getElementById('calc-net-label').innerText = 'Débito Total Requerido:';
+                const totalDebit = premiumTotal + commission;
+                document.getElementById('calc-total-amount').innerText = `$${totalDebit.toFixed(2)}`;
+                document.getElementById('calc-total-amount').className = 'text-neg';
+            } else {
+                // Venta (STO): Recibes crédito de prima - comisión.
+                // Si es un Cash-Secured Put: Colateral = Strike * 100 * Qty
+                let collateralReq = 0;
+                if (selectedContract.type === 'PUT') {
+                    collateralReq = selectedContract.strike * 100 * qty;
+                } else {
+                    // Call corto margen estimado
+                    collateralReq = (currentQuote ? currentQuote.price : selectedContract.strike) * 100 * qty * 0.20;
+                }
+                const netCredit = premiumTotal - commission;
+                document.getElementById('calc-collateral-req').innerText = `$${collateralReq.toFixed(2)}`;
+                document.getElementById('calc-net-label').innerText = 'Crédito Neto Ingresado:';
+                document.getElementById('calc-total-amount').innerText = `+$${netCredit.toFixed(2)}`;
+                document.getElementById('calc-total-amount').className = 'text-pos';
+            }
+        }
+
+        // EJECUCIÓN O REGISTRO DE ORDEN
+        function submitOrderTicket() {
+            if (!selectedContract) {
+                return alert("Selecciona primero un contrato de la cadena de opciones haciendo clic en Bid o Ask.");
+            }
+
+            const qty = Math.max(1, parseInt(document.getElementById('ord-qty').value) || 1);
+            const price = Math.max(0.01, parseFloat(document.getElementById('ord-price').value) || 0.01);
+            const ordType = document.getElementById('ord-type').value;
+            const commission = COMMISSION_PER_CONTRACT * qty;
+            const premiumTotal = price * 100 * qty;
+
+            if (currentOrderAction === 'BTO') {
+                const totalCost = premiumTotal + commission;
+                if (account.cash < totalCost) {
+                    return alert(`Fondos insuficientes. Se requieren $${totalCost.toFixed(2)} pero tu efectivo disponible es $${account.cash.toFixed(2)}.`);
+                }
+            } else {
+                // STO: Verificación de colateral
+                const collateralReq = selectedContract.type === 'PUT' ? 
+                    (selectedContract.strike * 100 * qty) : 
+                    ((currentQuote ? currentQuote.price : selectedContract.strike) * 100 * qty * 0.20);
+
+                if (account.cash < collateralReq) {
+                    return alert(`Colateral insuficiente para vender en corto. Esta operación requiere reservar $${collateralReq.toFixed(2)} de garantía, pero tu efectivo disponible es $${account.cash.toFixed(2)}.`);
+                }
+            }
+
+            // Si es orden límite y el precio no se llena inmediatamente, enviarla a pendientes
+            const canFillImmediately = ordType === 'MARKET' || 
+                (currentOrderAction === 'BTO' && price >= selectedContract.ask) || 
+                (currentOrderAction === 'STO' && price <= selectedContract.bid);
+
+            if (!canFillImmediately) {
+                // Registrar Orden Límite Pendiente
+                account.pendingOrders.push({
+                    id: Date.now(),
+                    date: new Date().toLocaleTimeString(),
+                    symbol: selectedContract.symbol,
+                    type: selectedContract.type,
+                    strike: selectedContract.strike,
+                    action: currentOrderAction,
+                    qty: qty,
+                    limitPrice: price,
+                    ordType: 'LIMIT',
+                    expirationTs: selectedContract.expirationTs
+                });
+                saveToLocalStorage();
+                updateAccountUI();
+                renderPendingOrders();
+                showToast(`Orden Límite registrada en Espera @ $${price.toFixed(2)}`, '📋');
+                switchTab('orders');
+                return;
+            }
+
+            // Ejecución Inmediata
+            executeFill(currentOrderAction, selectedContract, qty, price, commission);
+        }
+
+        function executeFill(action, contract, qty, fillPrice, commission) {
+            const premiumTotal = fillPrice * 100 * qty;
+
+            if (action === 'BTO') {
+                account.cash -= (premiumTotal + commission);
+                account.positions.push({
+                    id: Date.now(),
+                    symbol: contract.symbol,
+                    type: contract.type,
+                    direction: 'LONG',
+                    strike: contract.strike,
+                    qty: qty,
+                    entryPrice: fillPrice,
+                    currentPrice: fillPrice,
+                    commission: commission,
+                    expirationTs: contract.expirationTs,
+                    delta: contract.delta,
+                    theta: contract.theta,
+                    openTime: new Date().toLocaleTimeString()
+                });
+            } else {
+                // STO (Sell to Open)
+                const collateralReq = contract.type === 'PUT' ? 
+                    (contract.strike * 100 * qty) : 
+                    ((currentQuote ? currentQuote.price : contract.strike) * 100 * qty * 0.20);
+
+                account.cash += (premiumTotal - commission);
+                account.cash -= collateralReq; // Bloquear en colateral
+                account.collateral += collateralReq;
+
+                account.positions.push({
+                    id: Date.now(),
+                    symbol: contract.symbol,
+                    type: contract.type,
+                    direction: 'SHORT',
+                    strike: contract.strike,
+                    qty: qty,
+                    entryPrice: fillPrice,
+                    currentPrice: fillPrice,
+                    commission: commission,
+                    collateralHeld: collateralReq,
+                    expirationTs: contract.expirationTs,
+                    delta: -contract.delta,
+                    theta: -contract.theta, // Vendedor gana el theta
+                    openTime: new Date().toLocaleTimeString()
+                });
+            }
+
+            saveToLocalStorage();
+            updateAccountUI();
+            renderPortfolio();
+            showToast(`¡Orden ejecutada con éxito! ${action} ${qty}ctto @ $${fillPrice.toFixed(2)}`, '🎉');
+            switchTab('portfolio');
+        }
+
+        // CERRAR POSICIÓN
+        function closePosition(posId) {
+            const idx = account.positions.findIndex(p => p.id === posId);
+            if (idx === -1) return;
+
+            const pos = account.positions[idx];
+            const exitPrice = pos.currentPrice;
+            const closeCommission = COMMISSION_PER_CONTRACT * pos.qty;
+            const totalCommission = pos.commission + closeCommission;
+
+            let pnlGross = 0;
+            if (pos.direction === 'LONG') {
+                // Vender para cerrar (STC)
+                pnlGross = (exitPrice - pos.entryPrice) * 100 * pos.qty;
+                const returnCash = (exitPrice * 100 * pos.qty) - closeCommission;
+                account.cash += returnCash;
+            } else {
+                // Recomprar para cerrar (BTC) y liberar colateral
+                pnlGross = (pos.entryPrice - exitPrice) * 100 * pos.qty;
+                const costToClose = (exitPrice * 100 * pos.qty) + closeCommission;
+                account.collateral -= (pos.collateralHeld || 0);
+                account.cash += (pos.collateralHeld || 0);
+                account.cash -= costToClose;
+            }
+
+            const netPnl = pnlGross - totalCommission;
+            const investedCapital = pos.direction === 'LONG' ? (pos.entryPrice * 100 * pos.qty) : (pos.collateralHeld || 1);
+            const returnPct = (netPnl / investedCapital) * 100;
+
+            account.history.unshift({
+                id: Date.now(),
+                closeDate: new Date().toLocaleString('es-ES'),
+                symbol: pos.symbol,
+                type: pos.type,
+                direction: pos.direction,
+                strike: pos.strike,
+                qty: pos.qty,
+                entryPrice: pos.entryPrice,
+                exitPrice: exitPrice,
+                commission: totalCommission,
+                pnl: netPnl,
+                returnPct: returnPct
+            });
+
+            account.positions.splice(idx, 1);
+
+            saveToLocalStorage();
+            updateAccountUI();
+            renderPortfolio();
+            renderHistory();
+            showToast(`Posición cerrada. P&L Realizado: ${netPnl >= 0 ? '+' : ''}$${netPnl.toFixed(2)}`, netPnl >= 0 ? '🟢' : '🔴');
+        }
+
+        // CANCELAR ORDEN PENDIENTE
+        function cancelPendingOrder(orderId) {
+            account.pendingOrders = account.pendingOrders.filter(o => o.id !== orderId);
+            saveToLocalStorage();
+            updateAccountUI();
+            renderPendingOrders();
+            showToast("Orden límite cancelada.", "🗑️");
+        }
+
+        // RENDERIZAR TABLA DE PORTAFOLIO
+        function renderPortfolio() {
+            const tbody = document.getElementById('portfolio-table-body');
+            tbody.innerHTML = '';
+
+            if (!account.positions.length) {
+                tbody.innerHTML = '<tr><td colspan="12" style="text-align: center; padding: 30px; color: var(--text-muted);">No tienes posiciones abiertas.</td></tr>';
+                return;
+            }
+
+            const nowSec = Date.now() / 1000;
+
+            account.positions.forEach(pos => {
+                const isLong = pos.direction === 'LONG';
+                const pnl = isLong ? 
+                    (pos.currentPrice - pos.entryPrice) * 100 * pos.qty : 
+                    (pos.entryPrice - pos.currentPrice) * 100 * pos.qty;
+
+                const baseCost = isLong ? (pos.entryPrice * 100 * pos.qty) : (pos.currentPrice * 100 * pos.qty);
+                const pnlPct = baseCost > 0 ? (pnl / baseCost) * 100 : 0;
+                const posValue = pos.currentPrice * 100 * pos.qty;
+                const dte = pos.expirationTs ? Math.max(0, Math.round((pos.expirationTs - nowSec) / 86400)) : '-';
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><strong>${pos.symbol}</strong></td>
+                    <td>
+                        <span class="badge-type ${isLong ? 'badge-long' : 'badge-short'}">${pos.direction}</span>
+                        <span class="badge-type ${pos.type === 'CALL' ? 'badge-call' : 'badge-put'}">${pos.type}</span>
+                    </td>
+                    <td><strong>$${pos.strike.toFixed(2)}</strong></td>
+                    <td>${dte} Días</td>
+                    <td>${pos.qty}</td>
+                    <td>$${pos.entryPrice.toFixed(2)}</td>
+                    <td><strong>$${pos.currentPrice.toFixed(2)}</strong></td>
+                    <td>$${posValue.toFixed(2)}</td>
+                    <td class="${pnl >= 0 ? 'text-pos' : 'text-neg'}" style="font-weight: 700;">
+                        ${pnl >= 0 ? '+' : ''}$${pnl.toFixed(2)} (${pnl >= 0 ? '+' : ''}${pnlPct.toFixed(1)}%)
+                    </td>
+                    <td class="greek-val">${(pos.delta * pos.qty * 100).toFixed(0)} acc</td>
+                    <td class="greek-val">${pos.theta ? `$${(pos.theta * pos.qty * 100).toFixed(2)}` : '-'}</td>
+                    <td><button class="btn-close-position" onclick="closePosition(${pos.id})">Cerrar</button></td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // RENDERIZAR ÓRDENES PENDIENTES
+        function renderPendingOrders() {
+            const tbody = document.getElementById('orders-table-body');
+            tbody.innerHTML = '';
+
+            if (!account.pendingOrders.length) {
+                tbody.innerHTML = '<tr><td colspan="9" style="text-align: center; padding: 30px; color: var(--text-muted);">No hay órdenes pendientes.</td></tr>';
+                return;
+            }
+
+            account.pendingOrders.forEach(ord => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${ord.date}</td>
+                    <td><strong>${ord.symbol}</strong> $${ord.strike.toFixed(2)} ${ord.type}</td>
+                    <td><span class="badge-type ${ord.action === 'BTO' ? 'badge-long' : 'badge-short'}">${ord.action}</span></td>
+                    <td>${ord.qty}</td>
+                    <td>${ord.ordType}</td>
+                    <td><strong>$${ord.limitPrice.toFixed(2)}</strong></td>
+                    <td>Consultando...</td>
+                    <td><span style="color: #ffdf5d; font-weight: 600;">ACTIVA</span></td>
+                    <td><button class="btn-cancel-order" onclick="cancelPendingOrder(${ord.id})">Cancelar</button></td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // RENDERIZAR HISTORIAL
+        function renderHistory() {
+            const tbody = document.getElementById('history-table-body');
+            tbody.innerHTML = '';
+
+            let totalPnl = 0;
+            let wins = 0;
+
+            if (!account.history.length) {
+                tbody.innerHTML = '<tr><td colspan="9" style="text-align: center; padding: 30px; color: var(--text-muted);">El historial está vacío.</td></tr>';
+                document.getElementById('hist-summary-metrics').innerText = 'Total Realizado: $0.00 | Tasa de Acierto: 0%';
+                return;
+            }
+
+            account.history.forEach(h => {
+                totalPnl += h.pnl;
+                if (h.pnl > 0) wins++;
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${h.closeDate}</td>
+                    <td><strong>${h.symbol}</strong> $${h.strike.toFixed(2)} ${h.type}</td>
+                    <td><span class="badge-type ${h.direction === 'LONG' ? 'badge-long' : 'badge-short'}">${h.direction}</span></td>
+                    <td>${h.qty}</td>
+                    <td>$${h.entryPrice.toFixed(2)}</td>
+                    <td>$${h.exitPrice.toFixed(2)}</td>
+                    <td>$${h.commission.toFixed(2)}</td>
+                    <td class="${h.pnl >= 0 ? 'text-pos' : 'text-neg'}" style="font-weight: 700;">
+                        ${h.pnl >= 0 ? '+' : ''}$${h.pnl.toFixed(2)}
+                    </td>
+                    <td class="${h.returnPct >= 0 ? 'text-pos' : 'text-neg'}">
+                        ${h.returnPct >= 0 ? '+' : ''}${h.returnPct.toFixed(1)}%
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            const winRate = ((wins / account.history.length) * 100).toFixed(1);
+            document.getElementById('hist-summary-metrics').innerText = 
+                `Total Realizado: ${totalPnl >= 0 ? '+' : ''}$${totalPnl.toFixed(2)} | Aciertos: ${winRate}% (${wins}/${account.history.length})`;
+        }
+
+        // RECALCULAR MÉTRICAS GENERALES DE LA CUENTA
+        function updateAccountUI() {
+            let unrealizedPnl = 0;
+            let positionsMarketValue = 0;
+            let netTheta = 0;
+
+            account.positions.forEach(pos => {
+                const isLong = pos.direction === 'LONG';
+                const pnl = isLong ? 
+                    (pos.currentPrice - pos.entryPrice) * 100 * pos.qty : 
+                    (pos.entryPrice - pos.currentPrice) * 100 * pos.qty;
+
+                unrealizedPnl += pnl;
+                if (isLong) {
+                    positionsMarketValue += (pos.currentPrice * 100 * pos.qty);
+                }
+                if (pos.theta) {
+                    netTheta += (pos.theta * 100 * pos.qty);
+                }
+            });
+
+            const netLiquidation = account.cash + account.collateral + positionsMarketValue;
+
+            document.getElementById('stat-net-liq').innerText = `$${netLiquidation.toFixed(2)}`;
+            document.getElementById('stat-cash').innerText = `$${account.cash.toFixed(2)}`;
+            document.getElementById('stat-collateral').innerText = `$${account.collateral.toFixed(2)}`;
+
+            const unrealEl = document.getElementById('stat-unrealized');
+            const sign = unrealizedPnl >= 0 ? '+' : '';
+            const unPct = INITIAL_BALANCE > 0 ? (unrealizedPnl / INITIAL_BALANCE) * 100 : 0;
+            unrealEl.innerText = `${sign}$${unrealizedPnl.toFixed(2)} (${sign}${unPct.toFixed(2)}%)`;
+            unrealEl.className = `value ${unrealizedPnl >= 0 ? 'text-pos' : 'text-neg'}`;
+
+            const thetaEl = document.getElementById('stat-net-theta');
+            thetaEl.innerText = `${netTheta >= 0 ? '+' : ''}$${netTheta.toFixed(2)}/día`;
+            thetaEl.className = `value ${netTheta >= 0 ? 'text-pos' : 'text-neg'}`;
+
+            // Badges
+            document.getElementById('badge-pos-count').innerText = account.positions.length;
+            document.getElementById('badge-orders-count').innerText = account.pendingOrders.length;
+            document.getElementById('badge-hist-count').innerText = account.history.length;
+        }
+
+        // VERIFICAR Y DISPARAR ÓRDENES PENDIENTES CUANDO EL MERCADO TOCA EL LÍMITE
+        function checkPendingOrdersTrigger() {
+            if (!account.pendingOrders.length || !chainCalls.length) return;
+
+            const remaining = [];
+            account.pendingOrders.forEach(ord => {
+                const list = ord.type === 'CALL' ? chainCalls : chainPuts;
+                const match = list.find(x => Math.abs(x.strike - ord.strike) < 0.001);
+
+                if (match) {
+                    const currentMarketPrice = ord.action === 'BTO' ? match.ask : match.bid;
+                    const isTriggered = ord.action === 'BTO' ? 
+                        (currentMarketPrice <= ord.limitPrice) : 
+                        (currentMarketPrice >= ord.limitPrice);
+
+                    if (isTriggered) {
+                        const commission = COMMISSION_PER_CONTRACT * ord.qty;
+                        executeFill(ord.action, {
+                            symbol: ord.symbol,
+                            type: ord.type,
+                            strike: ord.strike,
+                            delta: match.delta,
+                            theta: match.theta,
+                            expirationTs: ord.expirationTs
+                        }, ord.qty, ord.limitPrice, commission);
+                        showToast(`¡Orden Límite Activada y Ejecutada! ${ord.symbol} @ $${ord.limitPrice}`, '🎯');
+                        return;
+                    }
+                }
+                remaining.push(ord);
+            });
+
+            account.pendingOrders = remaining;
+            saveToLocalStorage();
+            renderPendingOrders();
+        }
+
+        // ACTUALIZAR PRECIOS DE POSICIONES ABIERTAS CON DATOS DEL TICKER ACTUAL
+        function updateOpenPositionsPrices() {
+            let updated = false;
+            account.positions.forEach(pos => {
+                if (pos.symbol === currentTicker) {
+                    const list = pos.type === 'CALL' ? chainCalls : chainPuts;
+                    const match = list.find(x => Math.abs(x.strike - pos.strike) < 0.001);
+                    if (match) {
+                        // Mark price: punto medio entre bid y ask
+                        const mid = (match.bid + match.ask) / 2.0;
+                        pos.currentPrice = mid > 0 ? mid : match.lastPrice;
+                        pos.delta = pos.direction === 'LONG' ? match.delta : -match.delta;
+                        pos.theta = pos.direction === 'LONG' ? match.theta : -match.theta;
+                        updated = true;
+                    }
+                }
+            });
+
+            if (updated) {
+                saveToLocalStorage();
+                updateAccountUI();
+                renderPortfolio();
+            }
+        }
+
+        // SISTEMA DE PESTAÑAS
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-link').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.tab-pane').forEach(p => p.style.display = 'none');
+
+            const activeBtn = Array.from(document.querySelectorAll('.tab-link'))
+                .find(b => b.getAttribute('onclick').includes(tabId));
+            if (activeBtn) activeBtn.classList.add('active');
+
+            const targetPane = document.getElementById(`tab-${tabId}`);
+            if (targetPane) targetPane.style.display = 'block';
+
+            if (tabId === 'portfolio') renderPortfolio();
+            if (tabId === 'orders') renderPendingOrders();
+            if (tabId === 'history') renderHistory();
+        }
+
+        // RESETEAR CUENTA
+        function resetAccountPrompt() {
+            if (confirm("¿Estás seguro de que deseas reiniciar la cuenta a $100,000 en efectivo? Se eliminarán todas las posiciones y el historial.")) {
+                account = {
+                    cash: INITIAL_BALANCE,
+                    collateral: 0.00,
+                    positions: [],
+                    pendingOrders: [],
+                    history: []
+                };
+                saveToLocalStorage();
+                updateAccountUI();
+                renderPortfolio();
+                renderPendingOrders();
+                renderHistory();
+                showToast("Cuenta restablecida a $100,000.", "🔄");
+            }
+        }
+
+        // AUTO-REFRESCO CADA 10 SEGUNDOS
+        function startAutoRefresh() {
+            if (autoRefreshInterval) clearInterval(autoRefreshInterval);
+            autoRefreshInterval = setInterval(() => {
+                if (document.visibilityState === 'visible') {
+                    loadMarketData(currentTicker, selectedExpiration);
+                }
+            }, 10000);
+        }
+
+        // LOCAL STORAGE
+        function saveToLocalStorage() {
+            localStorage.setItem('optionsim_v2_account', JSON.stringify(account));
+        }
+
+        function loadFromLocalStorage() {
+            const saved = localStorage.getItem('optionsim_v2_account');
+            if (saved) {
+                try {
+                    account = Object.assign(account, JSON.parse(saved));
+                } catch(e) {
+                    console.error("Error cargando de localStorage", e);
+                }
+            }
+        }
+
+        // MENSAJES TOAST
+        function showToast(msg, icon = 'ℹ️') {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-icon').innerText = icon;
+            document.getElementById('toast-message').innerText = msg;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3500);
+        }
+
+        // FALLBACK OFFLINE INTELIGENTE (SI SERVER.PY NO ESTÁ INICIADO)
+        function fallbackSimulation(symbol) {
+            isBackendConnected = false;
+            document.getElementById('status-pill').className = 'badge-realtime offline';
+            document.getElementById('status-text').innerText = 'MODO LOCAL';
+            document.getElementById('offline-banner').style.display = 'flex';
+
+            const basePrices = { 'SPY': 580.0, 'QQQ': 490.0, 'NVDA': 135.0, 'TSLA': 220.0, 'AAPL': 230.0 };
+            const spot = basePrices[symbol] || 150.0;
+
+            currentQuote = {
+                name: `${symbol} (Simulación)`,
+                price: spot,
+                bid: spot - 0.05,
+                ask: spot + 0.05,
+                change: 1.25,
+                changePercent: 0.65,
+                low: spot - 2.5,
+                high: spot + 3.0,
+                volume: 45000000,
+                marketState: 'CLOSED'
+            };
+
+            const nowSec = Math.floor(Date.now() / 1000);
+            currentExpirations = [nowSec + 86400, nowSec + 604800, nowSec + 1209600];
+            selectedExpiration = currentExpirations[0];
+
+            chainCalls = [];
+            chainPuts = [];
+            const step = spot > 300 ? 5 : 2.5;
+            for (let i = -8; i <= 8; i++) {
+                const strike = Math.round(spot / step) * step + (i * step);
+                chainCalls.push({
+                    strike: strike,
+                    bid: Math.max(0.05, (spot - strike) > 0 ? (spot - strike) + 1.2 : 0.8),
+                    ask: Math.max(0.08, (spot - strike) > 0 ? (spot - strike) + 1.4 : 1.0),
+                    lastPrice: 1.0,
+                    volume: 120,
+                    iv: 25.0,
+                    delta: strike < spot ? 0.75 : 0.25,
+                    theta: -0.15
+                });
+                chainPuts.push({
+                    strike: strike,
+                    bid: Math.max(0.05, (strike - spot) > 0 ? (strike - spot) + 1.2 : 0.8),
+                    ask: Math.max(0.08, (strike - spot) > 0 ? (strike - spot) + 1.4 : 1.0),
+                    lastPrice: 1.0,
+                    volume: 95,
+                    iv: 25.0,
+                    delta: strike > spot ? -0.75 : -0.25,
+                    theta: -0.15
+                });
+            }
+
+            renderQuoteBar();
+            renderExpirations(1);
+            renderOptionChain();
+        }
+    </script>
+</body>
+</html>
