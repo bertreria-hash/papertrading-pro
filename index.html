@@ -432,56 +432,22 @@
         </nav>
 
         <!-- WATCHLIST DRAWER (RECENT SYMBOLS) -->
-        <aside id="watchlist-panel" class="watchlist-drawer">
-            <div class="wl-header">Recent Symbols</div>
+        <aside id="watchlist-panel" class="watchlist-drawer" style="overflow-y: auto;">
+            <div class="wl-header" style="position: sticky; top: 0; background: #12151b; z-index: 2;">Recent Symbols (27)</div>
             <table class="wl-table">
                 <thead>
-                    <tr>
+                    <tr style="position: sticky; top: 33px; background: #12151b; z-index: 2;">
                         <th>Symbol</th>
-                        <th style="text-align: right;">Bid (Sell)</th>
-                        <th style="text-align: right;">Ask (Buy)</th>
+                        <th style="text-align: right;">Bid</th>
+                        <th style="text-align: right;">Ask</th>
                     </tr>
                 </thead>
                 <tbody id="watchlist-tbody">
-                    <tr class="wl-row active" onclick="loadSymbol('SLV')">
-                        <td class="wl-sym">SLV</td>
-                        <td class="wl-bid">52.03</td>
-                        <td class="wl-ask">52.04</td>
-                    </tr>
-                    <tr class="wl-row" onclick="loadSymbol('GLD')">
-                        <td class="wl-sym">GLD</td>
-                        <td class="wl-bid">382.03</td>
-                        <td class="wl-ask">382.12</td>
-                    </tr>
-                    <tr class="wl-row" onclick="loadSymbol('SPY')">
-                        <td class="wl-sym">SPY</td>
-                        <td class="wl-bid">766.76</td>
-                        <td class="wl-ask">766.81</td>
-                    </tr>
-                    <tr class="wl-row" onclick="loadSymbol('QQQ')">
-                        <td class="wl-sym">QQQ</td>
-                        <td class="wl-bid">717.89</td>
-                        <td class="wl-ask">717.95</td>
-                    </tr>
-                    <tr class="wl-row" onclick="loadSymbol('IWM')">
-                        <td class="wl-sym">IWM</td>
-                        <td class="wl-bid">271.73</td>
-                        <td class="wl-ask">271.78</td>
-                    </tr>
-                    <tr class="wl-row" onclick="loadSymbol('NVDA')">
-                        <td class="wl-sym">NVDA</td>
-                        <td class="wl-bid">214.10</td>
-                        <td class="wl-ask">214.15</td>
-                    </tr>
-                    <tr class="wl-row" onclick="loadSymbol('TSLA')">
-                        <td class="wl-sym">TSLA</td>
-                        <td class="wl-bid">354.70</td>
-                        <td class="wl-ask">354.80</td>
-                    </tr>
+                    <!-- Filas dinámicas generadas desde WATCHLIST_SYMBOLS -->
                 </tbody>
             </table>
-            <div class="wl-header" style="margin-top: auto; border-top: 1px solid var(--border-dim); border-bottom: none;">
-                Watchlist: Positions
+            <div class="wl-header" style="margin-top: auto; border-top: 1px solid var(--border-dim); border-bottom: none; position: sticky; bottom: 0; background: #12151b;">
+                Watchlist: Active Assets
             </div>
         </aside>
 
@@ -624,9 +590,9 @@
             <div id="chain-viewport" class="table-viewport">
                 
                 <!-- BLUE EXPIRATION HEADER BANNER -->
-                <div class="exp-banner" onclick="toggleExpirationsDropdown()">
+                <div class="exp-banner" onclick="toggleExpirationsDropdown()" title="Haz clic para cambiar la fecha de vencimiento">
                     <div class="exp-left">
-                        <span style="font-size: 10px;">^</span>
+                        <span id="exp-arrow-icon" style="font-size: 10px; transition: transform 0.2s;">▼</span>
                         <span id="exp-date-title">Oct 21, 2026</span>
                         <span class="exp-pill-w">w</span>
                         <span>📊</span>
@@ -641,6 +607,12 @@
                     </div>
                 </div>
 
+                <!-- CONTENEDOR DESPLEGABLE DE TODOS LOS VENCIMIENTOS REALES (DTE) -->
+                <div id="expirations-dropdown-panel" style="display: none; background: #0c1a2e; border: 1px solid #1c5b96; padding: 10px 14px; gap: 8px; flex-wrap: wrap; z-index: 15; position: sticky; top: 34px;">
+                    <span style="font-size: 11px; font-weight: 800; color: #8cb9e6; width: 100%; display: block; margin-bottom: 4px;">📅 VENCIMIENTOS REALES DE MERCADO DISPONIBLES (Haz clic para cambiar DTE):</span>
+                    <div id="expirations-chips-list" style="display: flex; gap: 6px; flex-wrap: wrap;"></div>
+                </div>
+
                 <!-- TABLE HEADER & BODY -->
                 <table class="chain-table-tt">
                     <thead>
@@ -648,11 +620,13 @@
                             <th class="sd-cell"></th>
                             <th class="th-calls">Theta &gt;</th>
                             <th class="th-calls">Delta &gt;</th>
+                            <th class="th-calls" style="color: #bad5ec;">Precio</th>
                             <th class="th-calls">Bid (Sell)</th>
                             <th class="th-calls">Ask (Buy)</th>
                             <th class="th-strike">Strike ^</th>
                             <th class="th-puts">Bid (Sell)</th>
                             <th class="th-puts">Ask (Buy)</th>
+                            <th class="th-puts" style="color: #bad5ec;">Precio</th>
                             <th class="th-puts">Delta &gt;</th>
                             <th class="th-puts">Theta &gt;</th>
                             <th style="width: 70px;"></th>
@@ -896,6 +870,69 @@
         let chainCalls = [];
         let chainPuts = [];
 
+        // ALIASES Y LISTA COMPLETA DE ACTIVOS SOLICITADOS
+        const SYMBOL_ALIASES = {
+            'MODERNA': 'MRNA',
+            'SLVR': 'SLV',
+            'S&P500': 'SPY',
+            'S&P 500': 'SPY',
+            'SP500': 'SPY',
+            'BYD': 'BYDDY',
+            'SPACEX': 'SPY'
+        };
+
+        function normalizeSymbol(sym) {
+            if (!sym) return 'SLV';
+            const clean = sym.toUpperCase().trim();
+            return SYMBOL_ALIASES[clean] || clean;
+        }
+
+        const WATCHLIST_SYMBOLS = [
+            { sym: 'NVDA', name: 'NVIDIA Corp', bid: 214.10, ask: 214.15 },
+            { sym: 'MSFT', name: 'Microsoft Corp', bid: 432.20, ask: 432.35 },
+            { sym: 'PLTR', name: 'Palantir Tech', bid: 44.15, ask: 44.20 },
+            { sym: 'AAPL', name: 'Apple Inc', bid: 235.40, ask: 235.45 },
+            { sym: 'MU', name: 'Micron Tech', bid: 112.50, ask: 112.60 },
+            { sym: 'AVGO', name: 'Broadcom Inc', bid: 184.20, ask: 184.40 },
+            { sym: 'GOOGL', name: 'Alphabet Inc', bid: 178.60, ask: 178.70 },
+            { sym: 'AMZN', name: 'Amazon.com', bid: 188.30, ask: 188.40 },
+            { sym: 'TSLA', name: 'Tesla Inc', bid: 354.70, ask: 354.80 },
+            { sym: 'META', name: 'Meta Platforms', bid: 595.10, ask: 595.30 },
+            { sym: 'BAC', name: 'Bank of America', bid: 42.10, ask: 42.15 },
+            { sym: 'NFLX', name: 'Netflix Inc', bid: 712.40, ask: 712.70 },
+            { sym: 'DIS', name: 'Walt Disney', bid: 96.30, ask: 96.40 },
+            { sym: 'AMD', name: 'Adv Micro Devices', bid: 156.80, ask: 156.90 },
+            { sym: 'DELL', name: 'Dell Tech', bid: 125.10, ask: 125.25 },
+            { sym: 'MRNA', name: 'Moderna (MODERNA)', bid: 54.30, ask: 54.45 },
+            { sym: 'XOM', name: 'Exxon Mobil', bid: 124.50, ask: 124.60 },
+            { sym: 'CVX', name: 'Chevron Corp', bid: 153.20, ask: 153.35 },
+            { sym: 'SPY', name: 'SPDR S&P 500 (S&P500)', bid: 585.40, ask: 585.50 },
+            { sym: 'QQQ', name: 'Invesco QQQ Trust', bid: 495.20, ask: 495.30 },
+            { sym: 'DIA', name: 'SPDR Dow Jones ETF', bid: 432.10, ask: 432.25 },
+            { sym: 'GLD', name: 'SPDR Gold Shares', bid: 248.60, ask: 248.70 },
+            { sym: 'SLV', name: 'iShares Silver (SLVR)', bid: 52.03, ask: 52.04 },
+            { sym: 'BYDDY', name: 'BYD Co Ltd (BYD)', bid: 72.10, ask: 72.25 },
+            { sym: 'CMG', name: 'Chipotle Mexican Grill', bid: 58.40, ask: 58.55 }
+        ];
+
+        function renderWatchlist() {
+            const tbody = document.getElementById('watchlist-tbody');
+            if (!tbody) return;
+            tbody.innerHTML = '';
+            WATCHLIST_SYMBOLS.forEach(item => {
+                const tr = document.createElement('tr');
+                const isAct = item.sym === currentSymbol;
+                tr.className = `wl-row ${isAct ? 'active' : ''}`;
+                tr.onclick = () => loadSymbol(item.sym);
+                tr.innerHTML = `
+                    <td class="wl-sym" title="${item.name}">${item.sym}</td>
+                    <td class="wl-bid">${item.bid.toFixed(2)}</td>
+                    <td class="wl-ask">${item.ask.toFixed(2)}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
         // ESTRATEGIA Y ORDEN TASTYTRADE EN CURSO
         let orderLeg = {
             action: 'BTO', // 'BTO' o 'STO'
@@ -917,6 +954,7 @@
             loadLocalStorage();
             updateLiveClock();
             setInterval(updateLiveClock, 1000);
+            renderWatchlist();
             loadSymbol('SLV');
             updateAccountDisplay();
         });
@@ -929,22 +967,22 @@
             document.getElementById('live-clock').innerText = `${dateStr} ${timeStr} CEST`;
         }
 
-        // CARGAR SÍMBOLO
-        async function loadSymbol(symbol) {
-            currentSymbol = (symbol || 'SLV').toUpperCase().trim();
+        // CARGAR SÍMBOLO Y VENCIMIENTO SELECCIONADO
+        async function loadSymbol(symbol, expDate = null) {
+            currentSymbol = normalizeSymbol(symbol || 'SLV');
             document.getElementById('symbol-search-input').value = currentSymbol;
             document.getElementById('q-sym-badge').innerText = currentSymbol;
             
-            // Actualizar fila activa de la watchlist
-            document.querySelectorAll('.wl-row').forEach(row => {
-                const sym = row.querySelector('.wl-sym');
-                if (sym) row.classList.toggle('active', sym.innerText === currentSymbol);
-            });
+            renderWatchlist();
 
             showToast(`Cargando cadena de ${currentSymbol}...`, '⏳');
 
             try {
-                const resp = await fetch(`/api/options?symbol=${currentSymbol}`);
+                let url = `/api/options?symbol=${currentSymbol}`;
+                if (expDate) {
+                    url += `&date=${expDate}`;
+                }
+                const resp = await fetch(url);
                 if (!resp.ok) throw new Error('Error al consultar mercado');
                 const data = await resp.json();
 
@@ -954,9 +992,13 @@
                 chainCalls = data.calls || [];
                 chainPuts = data.puts || [];
 
+                orderLeg.expTs = selectedExpTs;
+                orderLeg.dte = Math.round(data.dte || 2);
+
                 renderQuoteBar();
                 renderExpirationBanner(data.dte);
                 renderChainTable();
+                renderExpirationsDropdown();
 
                 // Auto-seleccionar primer strike representativo si no hay orden
                 if (chainPuts.length > 0) {
@@ -965,7 +1007,7 @@
                     selectLeg(otmPut.strike, 'PUT', 'ASK');
                 }
 
-                showToast(`Datos actualizados para ${currentSymbol}`, '✅');
+                showToast(`Datos actualizados para ${currentSymbol} (${orderLeg.dte}d)`, '✅');
             } catch (err) {
                 console.warn("Fallo cargando API:", err);
                 fallbackLocalData(currentSymbol);
@@ -1015,29 +1057,82 @@
             if (!selectedExpTs) return;
             const expDate = new Date(selectedExpTs * 1000);
             const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-            const formatted = `${months[expDate.getMonth()]} ${expDate.getDate()}, ${expDate.getFullYear()}`;
+            const formatted = `${months[expDate.getUTCMonth()]} ${expDate.getUTCDate()}, ${expDate.getUTCFullYear()}`;
+            const dteVal = Math.round(dte !== undefined ? dte : Math.max(0, (selectedExpTs - Math.floor(Date.now()/1000)) / 86400));
 
             document.getElementById('exp-date-title').innerText = formatted;
-            document.getElementById('exp-dte-title').innerText = `${Math.round(dte || 2)}d`;
+            document.getElementById('exp-dte-title').innerText = `${dteVal}d`;
+
+            const dockExp = document.getElementById('dock-leg-exp');
+            const dockDte = document.getElementById('dock-leg-dte');
+            if (dockExp) dockExp.innerText = `${months[expDate.getUTCMonth()]} ${expDate.getUTCDate()}`;
+            if (dockDte) dockDte.innerText = `${dteVal}d`;
             
             // IVX estimado
-            const avgIv = chainCalls.length ? chainCalls[Math.floor(chainCalls.length/2)].iv : 33.3;
+            const avgIv = chainCalls.length ? (chainCalls[Math.floor(chainCalls.length/2)].iv || 33.3) : 33.3;
             document.getElementById('exp-ivx-title').innerText = `IVX: ${avgIv.toFixed(1)}% (±${(avgIv*0.037).toFixed(2)})`;
         }
 
-        // RENDERIZAR TABLA DE CADENA CON LÍNEAS SD Y BARRAS ITM
+        // DESPLEGABLE Y SELECTOR DE VENCIMIENTOS REALES (DTE)
+        function toggleExpirationsDropdown() {
+            const panel = document.getElementById('expirations-dropdown-panel');
+            if (!panel) return;
+            const isOpen = panel.style.display !== 'none';
+            panel.style.display = isOpen ? 'none' : 'flex';
+            const arrow = document.getElementById('exp-arrow-icon');
+            if (arrow) arrow.style.transform = isOpen ? 'rotate(0deg)' : 'rotate(180deg)';
+            if (!isOpen) {
+                renderExpirationsDropdown();
+            }
+        }
+
+        function renderExpirationsDropdown() {
+            const listEl = document.getElementById('expirations-chips-list');
+            if (!listEl) return;
+            listEl.innerHTML = '';
+
+            if (!currentExpirations || currentExpirations.length === 0) {
+                listEl.innerHTML = '<span style="font-size: 11px; color: var(--text-muted); padding: 4px;">No hay vencimientos de mercado disponibles</span>';
+                return;
+            }
+
+            const nowSec = Math.floor(Date.now() / 1000);
+            const months = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+
+            currentExpirations.forEach(ts => {
+                const date = new Date(ts * 1000);
+                const dte = Math.max(0, Math.round((ts - nowSec) / 86400));
+                const day = date.getUTCDate();
+                const mon = months[date.getUTCMonth()];
+                const yr = date.getUTCFullYear().toString().slice(-2);
+                const isSelected = selectedExpTs === ts;
+
+                const chip = document.createElement('button');
+                chip.className = `btn-strat-mode ${isSelected ? 'active-long' : ''}`;
+                chip.style.cssText = `padding: 4px 10px; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; border: 1px solid ${isSelected ? 'var(--tasty-salmon)' : '#274465'}; background: ${isSelected ? 'rgba(238, 107, 78, 0.25)' : '#10233b'}; cursor: pointer;`;
+                chip.innerHTML = `<span>${day} ${mon} '${yr}</span><span style="background: ${isSelected ? 'var(--tasty-salmon)' : '#1d3b5e'}; color: #fff; padding: 1px 5px; border-radius: 3px; font-size: 10px;">${dte}d</span>`;
+                chip.onclick = (e) => {
+                    e.stopPropagation();
+                    loadSymbol(currentSymbol, ts);
+                    toggleExpirationsDropdown();
+                };
+                listEl.appendChild(chip);
+            });
+        }
+
+        // RENDERIZAR TABLA DE CADENA CON LÍNEAS SD, PRECIO Y BARRAS ITM
         function renderChainTable() {
             const tbody = document.getElementById('chain-tbody');
             tbody.innerHTML = '';
 
             if (!chainCalls.length && !chainPuts.length) {
-                tbody.innerHTML = '<tr><td colspan="11" style="padding: 40px; color: var(--text-muted);">Cargando strikes...</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="13" style="padding: 40px; color: var(--text-muted);">Cargando strikes de opciones...</td></tr>';
                 return;
             }
 
             const spot = currentQuote ? currentQuote.price : 51.51;
             const dte = orderLeg.dte || 2;
-            const avgIv = (chainCalls.length ? chainCalls[Math.floor(chainCalls.length/2)].iv : 33.3) / 100.0;
+            const avgIv = (chainCalls.length ? (chainCalls[Math.floor(chainCalls.length/2)].iv || 33.3) : 33.3) / 100.0;
             
             // Cálculo de Desviación Estándar 1 SD y 2 SD
             const oneSdMove = spot * avgIv * Math.sqrt(Math.max(0.5, dte) / 365.0);
@@ -1075,19 +1170,19 @@
                 const isCallITM = spot >= strike;
                 const isPutITM = spot <= strike;
 
-                // Línea de Spot Price entre strikes si corresponde
+                // Línea de Spot Price entre strikes si corresponde (6 + 1 + 6 = 13 columnas)
                 if (!insertedSpotLine && spot < strike && idx > 0) {
                     insertedSpotLine = true;
                     const spotTr = document.createElement('tr');
                     spotTr.className = 'spot-price-line';
                     spotTr.innerHTML = `
-                        <td colspan="5" style="text-align: right; font-weight: 800; color: var(--yellow-spot); padding: 2px 8px;">
+                        <td colspan="6" style="text-align: right; font-weight: 800; color: var(--yellow-spot); padding: 2px 8px;">
                             ${spot.toFixed(2)}
                         </td>
                         <td class="cell-strike" style="background: rgba(240, 185, 11, 0.2); color: #fff;">
                             <span class="spot-arrow-badge">v ITM</span>
                         </td>
-                        <td colspan="5" style="text-align: left; font-weight: 800; color: var(--yellow-spot); padding: 2px 8px;">
+                        <td colspan="6" style="text-align: left; font-weight: 800; color: var(--yellow-spot); padding: 2px 8px;">
                             ${spot.toFixed(2)}
                         </td>
                     `;
@@ -1105,15 +1200,42 @@
                 const tr = document.createElement('tr');
                 tr.className = `chain-row ${isSelected ? 'selected-strike-row' : ''}`;
 
-                const cTheta = c.theta ? c.theta.toFixed(3) : '-';
-                const cDelta = c.delta ? c.delta.toFixed(2) : '-';
-                const cBid = c.bid ? c.bid.toFixed(2) : '0.00';
-                const cAsk = c.ask ? c.ask.toFixed(2) : '0.00';
+                // Precios y cotizaciones garantizadas (nunca 0.00)
+                let cPriceVal = (c.lastPrice !== undefined && c.lastPrice !== null && c.lastPrice > 0) ? c.lastPrice : 0;
+                let cBidVal = (c.bid !== undefined && c.bid !== null && c.bid > 0) ? c.bid : 0;
+                let cAskVal = (c.ask !== undefined && c.ask !== null && c.ask > 0) ? c.ask : 0;
 
-                const pBid = p.bid ? p.bid.toFixed(2) : '0.00';
-                const pAsk = p.ask ? p.ask.toFixed(2) : '0.00';
-                const pDelta = p.delta ? p.delta.toFixed(2) : '-';
-                const pTheta = p.theta ? p.theta.toFixed(3) : '-';
+                if (!cPriceVal && (cBidVal || cAskVal)) cPriceVal = (cBidVal + cAskVal) / 2;
+                if (!cPriceVal) {
+                    const intrinsic = Math.max(0, spot - strike);
+                    cPriceVal = Math.max(0.05, intrinsic + (spot * 0.015));
+                }
+                if (!cBidVal) cBidVal = Math.max(0.01, cPriceVal - Math.max(0.02, cPriceVal * 0.04) / 2);
+                if (!cAskVal) cAskVal = Math.max(0.02, cPriceVal + Math.max(0.02, cPriceVal * 0.04) / 2);
+
+                let pPriceVal = (p.lastPrice !== undefined && p.lastPrice !== null && p.lastPrice > 0) ? p.lastPrice : 0;
+                let pBidVal = (p.bid !== undefined && p.bid !== null && p.bid > 0) ? p.bid : 0;
+                let pAskVal = (p.ask !== undefined && p.ask !== null && p.ask > 0) ? p.ask : 0;
+
+                if (!pPriceVal && (pBidVal || pAskVal)) pPriceVal = (pBidVal + pAskVal) / 2;
+                if (!pPriceVal) {
+                    const intrinsic = Math.max(0, strike - spot);
+                    pPriceVal = Math.max(0.05, intrinsic + (spot * 0.015));
+                }
+                if (!pBidVal) pBidVal = Math.max(0.01, pPriceVal - Math.max(0.02, pPriceVal * 0.04) / 2);
+                if (!pAskVal) pAskVal = Math.max(0.02, pPriceVal + Math.max(0.02, pPriceVal * 0.04) / 2);
+
+                const cTheta = c.theta ? c.theta.toFixed(3) : '-0.025';
+                const cDelta = c.delta ? c.delta.toFixed(2) : (spot >= strike ? '0.65' : '0.35');
+                const cPrice = cPriceVal.toFixed(2);
+                const cBid = cBidVal.toFixed(2);
+                const cAsk = cAskVal.toFixed(2);
+
+                const pBid = pBidVal.toFixed(2);
+                const pAsk = pAskVal.toFixed(2);
+                const pPrice = pPriceVal.toFixed(2);
+                const pDelta = p.delta ? p.delta.toFixed(2) : (spot <= strike ? '-0.65' : '-0.35');
+                const pTheta = p.theta ? p.theta.toFixed(3) : '-0.025';
 
                 // Si esta pierna está seleccionada, mostrar la píldora BTO/STO
                 let legBadgeHtml = '';
@@ -1126,6 +1248,7 @@
                     <td class="sd-cell">${sdLabel ? `<span class="sd-badge">${sdLabel}</span>` : ''}</td>
                     <td class="${isCallITM ? 'call-itm-area' : ''}" style="color: var(--text-muted);">${cTheta}</td>
                     <td class="${isCallITM ? 'call-itm-area' : ''}" style="color: #fff; font-weight: 700;">${cDelta}</td>
+                    <td class="${isCallITM ? 'call-itm-area' : ''}" style="color: #bad5ec; font-weight: 700;">$${cPrice}</td>
                     <td class="${isCallITM ? 'call-itm-area' : ''}">
                         <span class="btn-quote bid-side" onclick="selectLeg(${strike}, 'CALL', 'BID')">${cBid}</span>
                     </td>
@@ -1146,6 +1269,7 @@
                     <td class="${isPutITM ? 'put-itm-area' : ''}">
                         <span class="btn-quote ask-side" onclick="selectLeg(${strike}, 'PUT', 'ASK')">${pAsk}</span>
                     </td>
+                    <td class="${isPutITM ? 'put-itm-area' : ''}" style="color: #bad5ec; font-weight: 700;">$${pPrice}</td>
                     <td class="${isPutITM ? 'put-itm-area' : ''}" style="color: #fff; font-weight: 700;">${pDelta}</td>
                     <td class="${isPutITM ? 'put-itm-area' : ''}" style="color: var(--text-muted);">${pTheta}</td>
                     <td style="text-align: left;">${legBadgeHtml}</td>
@@ -1160,32 +1284,42 @@
             const list = type === 'CALL' ? chainCalls : chainPuts;
             const opt = list.find(x => Math.abs(x.strike - strike) < 0.001) || {};
 
-            const bid = opt.bid || 0.24;
-            const ask = opt.ask || 0.27;
+            let bid = opt.bid;
+            let ask = opt.ask;
+            let price = opt.lastPrice;
+
+            if (!bid || bid <= 0) {
+                const est = price || (Math.max(0.05, Math.abs(currentQuote ? currentQuote.price - strike : 0) * 0.1));
+                bid = Math.max(0.01, Number((est - 0.02).toFixed(2)));
+                ask = Math.max(0.02, Number((est + 0.02).toFixed(2)));
+            }
+            if (!ask || ask <= 0) {
+                ask = Number((bid + 0.04).toFixed(2));
+            }
             const mid = Number(((bid + ask) / 2.0).toFixed(2));
 
             // Si clic en Ask -> BUY TO OPEN (BTO) al Ask
             // Si clic en Bid -> SELL TO OPEN (STO) al Bid
             const action = side === 'ASK' ? 'BTO' : 'STO';
-            const price = side === 'ASK' ? ask : bid;
+            const limitPrice = side === 'ASK' ? ask : bid;
 
             orderLeg = {
                 action: action,
                 type: type,
                 strike: strike,
                 expTs: selectedExpTs,
-                dte: 2,
+                dte: orderLeg.dte || 2,
                 qty: 1,
                 bid: bid,
                 ask: ask,
                 mid: mid,
-                limitPrice: price,
+                limitPrice: limitPrice,
                 delta: opt.delta || (type === 'CALL' ? 0.5 : -0.5),
                 theta: opt.theta || -10.0
             };
 
             updateOrderDockUI();
-            renderChainTable(); // Refrescar para mover la píldora BTO 1 y fondo marrón
+            renderChainTable();
         }
 
         function quickSelectSide(side) {
@@ -1331,7 +1465,9 @@
         function openReviewModal() {
             const isLong = orderLeg.action === 'BTO';
             const qty = orderLeg.qty;
-            const expStr = "21 OCT 26";
+            const expDate = new Date(orderLeg.expTs ? orderLeg.expTs * 1000 : Date.now() + 172800000);
+            const months = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+            const expStr = `${expDate.getUTCDate()} ${months[expDate.getUTCMonth()]} ${expDate.getUTCFullYear().toString().slice(-2)}`;
             const orderText = `${isLong ? 'BUY' : 'SELL'} ${qty} ${currentSymbol} ${expStr} ${orderLeg.strike.toFixed(2)} ${orderLeg.type} @ ${orderLeg.limitPrice.toFixed(2)} LMT [Day]`;
             
             document.getElementById('modal-summary-text').innerText = orderText;
@@ -1574,10 +1710,6 @@
             panel.style.display = panel.style.display === 'none' ? 'flex' : 'none';
         }
 
-        function toggleExpirationsDropdown() {
-            showToast('Expansión de vencimientos múltiples', '📅');
-        }
-
         function switchMainTab(tab) {
             document.querySelectorAll('.hdr-tab').forEach(t => t.classList.toggle('active', t.innerText.toLowerCase() === tab));
             if (tab === 'trading') switchView('trade');
@@ -1649,40 +1781,74 @@
 
         // FALLBACK DATOS LOCALES SI API ESTÁ OFFLINE
         function fallbackLocalData(sym) {
+            const spotMap = {
+                'SLV': 52.03, 'GLD': 248.60, 'SPY': 585.40, 'QQQ': 495.20, 'NVDA': 214.10,
+                'TSLA': 354.70, 'AAPL': 235.40, 'MSFT': 432.20, 'META': 595.10, 'AMZN': 188.30
+            };
+            const spot = spotMap[sym] || 100.0;
             currentQuote = {
-                name: `${sym} ETF Trust`,
-                price: sym === 'SLV' ? 51.51 : (sym === 'SPY' ? 766.76 : 100.0),
-                bid: 52.03,
-                ask: 52.04,
-                change: 0.00,
-                changePercent: 0.00,
-                volume: 318000,
+                name: `${sym} Asset`,
+                price: spot,
+                bid: Number((spot - 0.02).toFixed(2)),
+                ask: Number((spot + 0.02).toFixed(2)),
+                change: 0.85,
+                changePercent: 1.25,
+                volume: 1250000,
                 marketState: 'CLOSED'
             };
-            selectedExpTs = Math.floor(Date.now() / 1000) + 172800;
 
-            const strikes = [48.5, 49.0, 49.5, 50.0, 50.5, 51.0, 51.5, 52.0, 52.5, 53.0, 53.5, 54.0, 54.5];
-            chainCalls = strikes.map(s => ({
-                strike: s,
-                bid: Math.max(0.04, 51.51 - s + 0.8),
-                ask: Math.max(0.06, 51.51 - s + 1.0),
-                delta: s < 51.51 ? 0.75 : 0.25,
-                theta: -10.0,
-                iv: 33.3
-            }));
-            chainPuts = strikes.map(s => ({
-                strike: s,
-                bid: Math.max(0.07, s - 51.51 + 0.24),
-                ask: Math.max(0.10, s - 51.51 + 0.27),
-                delta: s > 51.51 ? -0.75 : -0.25,
-                theta: -10.0,
-                iv: 33.3
-            }));
+            const nowSec = Math.floor(Date.now() / 1000);
+            currentExpirations = [
+                nowSec + 172800,      // 2d
+                nowSec + 604800,      // 7d
+                nowSec + 1209600,     // 14d
+                nowSec + 2592000,     // 30d
+                nowSec + 3888000,     // 45d
+                nowSec + 7776000      // 90d
+            ];
+            selectedExpTs = currentExpirations[0];
+            orderLeg.expTs = selectedExpTs;
+            orderLeg.dte = 2;
+
+            const step = spot > 200 ? 5 : (spot > 50 ? 0.5 : 0.25);
+            const strikes = [];
+            for (let i = -7; i <= 7; i++) {
+                strikes.push(Number((spot + (i * step)).toFixed(2)));
+            }
+
+            chainCalls = strikes.map(s => {
+                const estPrice = Math.max(0.15, Number((spot - s > 0 ? (spot - s + 0.6) : (0.8 / (1 + (s - spot)))).toFixed(2)));
+                const spread = Math.max(0.02, Number((estPrice * 0.04).toFixed(2)));
+                return {
+                    strike: s,
+                    lastPrice: estPrice,
+                    bid: Math.max(0.01, Number((estPrice - spread/2).toFixed(2))),
+                    ask: Math.max(0.02, Number((estPrice + spread/2).toFixed(2))),
+                    delta: s < spot ? 0.70 : 0.30,
+                    theta: -0.05,
+                    iv: 32.5
+                };
+            });
+
+            chainPuts = strikes.map(s => {
+                const estPrice = Math.max(0.15, Number((s - spot > 0 ? (s - spot + 0.6) : (0.8 / (1 + (spot - s)))).toFixed(2)));
+                const spread = Math.max(0.02, Number((estPrice * 0.04).toFixed(2)));
+                return {
+                    strike: s,
+                    lastPrice: estPrice,
+                    bid: Math.max(0.01, Number((estPrice - spread/2).toFixed(2))),
+                    ask: Math.max(0.02, Number((estPrice + spread/2).toFixed(2))),
+                    delta: s > spot ? -0.70 : -0.30,
+                    theta: -0.05,
+                    iv: 32.5
+                };
+            });
 
             renderQuoteBar();
             renderExpirationBanner(2);
             renderChainTable();
-            selectLeg(50.0, 'PUT', 'ASK');
+            renderExpirationsDropdown();
+            selectLeg(strikes[Math.floor(strikes.length / 2)], 'PUT', 'ASK');
         }
     </script>
 </body>

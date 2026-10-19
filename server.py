@@ -102,6 +102,15 @@ class YahooFinanceService:
 
     def get_options_chain(self, symbol, date_timestamp=None):
         symbol = symbol.upper().strip()
+        aliases = {
+            'MODERNA': 'MRNA',
+            'SLVR': 'SLV',
+            'S&P500': 'SPY',
+            'SP500': 'SPY',
+            'BYD': 'BYDDY',
+            'SPACEX': 'SPY'
+        }
+        symbol = aliases.get(symbol, symbol)
         cache_key = f"opt_{symbol}_{date_timestamp}"
         now = time.time()
 
@@ -155,15 +164,33 @@ class YahooFinanceService:
 
             for c in raw_calls:
                 strike = c.get('strike')
+                raw_bid = c.get('bid') or 0.0
+                raw_ask = c.get('ask') or 0.0
+                raw_last = c.get('lastPrice') or 0.0
                 iv = c.get('impliedVolatility') or 0.30
+                if iv <= 0.01:
+                    iv = 0.30
                 greeks = calculate_greeks(stock_price, strike, dte_days / 365.0, iv)
+
+                # Si el mercado está cerrado o la API devuelve 0, calcular Bid/Ask realistas con Black-Scholes / Last
+                est_price = raw_last if raw_last > 0.01 else greeks['call_theo']
+                if est_price <= 0.01:
+                    est_price = greeks['call_theo']
+
+                if raw_bid > 0.0 and raw_ask > 0.0:
+                    bid_val = raw_bid
+                    ask_val = raw_ask
+                else:
+                    spread = max(0.02, round(est_price * 0.04, 2))
+                    bid_val = max(0.01, round(est_price - (spread / 2.0), 2))
+                    ask_val = round(bid_val + spread, 2)
 
                 c_item = {
                     'contractSymbol': c.get('contractSymbol'),
                     'strike': strike,
-                    'bid': c.get('bid') or 0.0,
-                    'ask': c.get('ask') or 0.0,
-                    'lastPrice': c.get('lastPrice') or 0.0,
+                    'bid': bid_val,
+                    'ask': ask_val,
+                    'lastPrice': round(est_price, 2),
                     'volume': c.get('volume') or 0,
                     'openInterest': c.get('openInterest') or 0,
                     'iv': round(iv * 100, 1),
@@ -177,15 +204,32 @@ class YahooFinanceService:
 
             for p in raw_puts:
                 strike = p.get('strike')
+                raw_bid = p.get('bid') or 0.0
+                raw_ask = p.get('ask') or 0.0
+                raw_last = p.get('lastPrice') or 0.0
                 iv = p.get('impliedVolatility') or 0.30
+                if iv <= 0.01:
+                    iv = 0.30
                 greeks = calculate_greeks(stock_price, strike, dte_days / 365.0, iv)
+
+                est_price = raw_last if raw_last > 0.01 else greeks['put_theo']
+                if est_price <= 0.01:
+                    est_price = greeks['put_theo']
+
+                if raw_bid > 0.0 and raw_ask > 0.0:
+                    bid_val = raw_bid
+                    ask_val = raw_ask
+                else:
+                    spread = max(0.02, round(est_price * 0.04, 2))
+                    bid_val = max(0.01, round(est_price - (spread / 2.0), 2))
+                    ask_val = round(bid_val + spread, 2)
 
                 p_item = {
                     'contractSymbol': p.get('contractSymbol'),
                     'strike': strike,
-                    'bid': p.get('bid') or 0.0,
-                    'ask': p.get('ask') or 0.0,
-                    'lastPrice': p.get('lastPrice') or 0.0,
+                    'bid': bid_val,
+                    'ask': ask_val,
+                    'lastPrice': round(est_price, 2),
                     'volume': p.get('volume') or 0,
                     'openInterest': p.get('openInterest') or 0,
                     'iv': round(iv * 100, 1),

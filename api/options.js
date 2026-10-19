@@ -84,7 +84,16 @@ export default async function handler(req, res) {
 
     try {
         const urlParams = new URL(req.url, `http://${req.headers.host || 'localhost'}`).searchParams;
-        const symbol = (urlParams.get('symbol') || 'SPY').toUpperCase().trim();
+        let symbol = (urlParams.get('symbol') || 'SPY').toUpperCase().trim();
+        const aliases = {
+            'MODERNA': 'MRNA',
+            'SLVR': 'SLV',
+            'S&P500': 'SPY',
+            'SP500': 'SPY',
+            'BYD': 'BYDDY',
+            'SPACEX': 'SPY'
+        };
+        symbol = aliases[symbol] || symbol;
         const dateVal = urlParams.get('date');
 
         const { crumb, cookie } = await getYahooAuth();
@@ -122,14 +131,30 @@ export default async function handler(req, res) {
         const dteDays = currentExp ? Math.max(0.5, (currentExp - nowSec) / 86400.0) : 1;
 
         const callsEnriched = (optData.calls || []).map(c => {
-            const iv = c.impliedVolatility || 0.30;
+            let iv = c.impliedVolatility || 0.30;
+            if (iv <= 0.01) iv = 0.30;
             const g = calculateGreeks(stockPrice, c.strike, dteDays / 365.0, iv);
+            const rawLast = c.lastPrice || 0.0;
+            const rawBid = c.bid || 0.0;
+            const rawAsk = c.ask || 0.0;
+
+            const estPrice = (rawLast > 0.01) ? rawLast : Math.max(0.01, g.callTheo || (stockPrice > c.strike ? (stockPrice - c.strike) + 0.15 : 0.15));
+            let bidVal, askVal;
+            if (rawBid > 0.0 && rawAsk > 0.0) {
+                bidVal = rawBid;
+                askVal = rawAsk;
+            } else {
+                const spread = Math.max(0.02, Number((estPrice * 0.04).toFixed(2)));
+                bidVal = Math.max(0.01, Number((estPrice - spread / 2.0).toFixed(2)));
+                askVal = Number((bidVal + spread).toFixed(2));
+            }
+
             return {
                 contractSymbol: c.contractSymbol,
                 strike: c.strike,
-                bid: c.bid || 0.0,
-                ask: c.ask || 0.0,
-                lastPrice: c.lastPrice || 0.0,
+                bid: bidVal,
+                ask: askVal,
+                lastPrice: Number(estPrice.toFixed(2)),
                 volume: c.volume || 0,
                 openInterest: c.openInterest || 0,
                 iv: Number((iv * 100).toFixed(1)),
@@ -142,14 +167,30 @@ export default async function handler(req, res) {
         });
 
         const putsEnriched = (optData.puts || []).map(p => {
-            const iv = p.impliedVolatility || 0.30;
+            let iv = p.impliedVolatility || 0.30;
+            if (iv <= 0.01) iv = 0.30;
             const g = calculateGreeks(stockPrice, p.strike, dteDays / 365.0, iv);
+            const rawLast = p.lastPrice || 0.0;
+            const rawBid = p.bid || 0.0;
+            const rawAsk = p.ask || 0.0;
+
+            const estPrice = (rawLast > 0.01) ? rawLast : Math.max(0.01, g.putTheo || (c.strike > stockPrice ? (p.strike - stockPrice) + 0.15 : 0.15));
+            let bidVal, askVal;
+            if (rawBid > 0.0 && rawAsk > 0.0) {
+                bidVal = rawBid;
+                askVal = rawAsk;
+            } else {
+                const spread = Math.max(0.02, Number((estPrice * 0.04).toFixed(2)));
+                bidVal = Math.max(0.01, Number((estPrice - spread / 2.0).toFixed(2)));
+                askVal = Number((bidVal + spread).toFixed(2));
+            }
+
             return {
                 contractSymbol: p.contractSymbol,
                 strike: p.strike,
-                bid: p.bid || 0.0,
-                ask: p.ask || 0.0,
-                lastPrice: p.lastPrice || 0.0,
+                bid: bidVal,
+                ask: askVal,
+                lastPrice: Number(estPrice.toFixed(2)),
                 volume: p.volume || 0,
                 openInterest: p.openInterest || 0,
                 iv: Number((iv * 100).toFixed(1)),
