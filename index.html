@@ -1,1855 +1,1282 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>tastytrade | Web Trading Platform (Paper Trading)</title>
-    <style>
-        :root {
-            --bg-root: #101216;
-            --bg-surface: #181b22;
-            --bg-panel: #13151b;
-            --bg-card: #1f232c;
-            --bg-hover: #262c37;
-            --border-dim: #232833;
-            --border-subtle: #2d3340;
-            --text-main: #e6ebf2;
-            --text-muted: #848e9f;
-            --text-dim: #5c6474;
-            --tasty-red: #ea3636;
-            --tasty-red-hover: #ff4747;
-            --tasty-blue: #1c5b96;
-            --tasty-blue-hover: #236eb5;
-            --tasty-green: #00c067;
-            --tasty-green-bg: rgba(0, 192, 103, 0.18);
-            --tasty-salmon: #e86348;
-            --tasty-salmon-hover: #f37156;
-            --sd-cyan: #39b5e0;
-            --itm-call-bar: #00c067;
-            --itm-put-bar: #e86348;
-            --itm-put-bg: rgba(140, 75, 45, 0.35);
-            --itm-call-bg: rgba(20, 95, 55, 0.3);
-            --selected-row: #38291a;
-            --yellow-spot: #f0b90b;
-        }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>uCharts · Paper Money (Alpaca Tiempo Real)</title>
+  <style>
+    :root {
+      --bg: #f6f8fa;
+      --surface: #ffffff;
+      --border: #e5e7eb;
+      --text: #111827;
+      --muted: #6b7280;
+      --green: #16a34a;
+      --green-bg: #dcfce7;
+      --red: #dc2626;
+      --red-bg: #fee2e2;
+      --blue: #2563eb;
+      --blue-bg: #dbeafe;
+      --amber: #d97706;
+      --amber-bg: #fef3c7;
+      --dark: #111827;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+    }
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 16px;
+      letter-spacing: -0.3px;
+    }
+    .brand-badge {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--dark);
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 14px;
+    }
+    .live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #f3f4f6;
+      color: #374151;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+    }
+    .dot.closed { background: var(--amber); }
 
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
-        body { background-color: var(--bg-root); color: var(--text-main); font-size: 12px; height: 100vh; overflow: hidden; display: flex; flex-direction: column; }
+    .account-strip {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+    .stat-mini {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.25;
+    }
+    .stat-mini span.lbl { font-size: 11px; color: var(--muted); }
+    .stat-mini span.val { font-size: 14px; font-weight: 700; }
 
-        /* SCROLLBARS */
-        ::-webkit-scrollbar { width: 6px; height: 6px; }
-        ::-webkit-scrollbar-track { background: var(--bg-root); }
-        ::-webkit-scrollbar-thumb { background: #2f3645; border-radius: 3px; }
-        ::-webkit-scrollbar-thumb:hover { background: #444e63; }
+    .tabs-bar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .tabs {
+      display: flex;
+      gap: 6px;
+    }
+    .tab-btn {
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      padding: 12px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn.active {
+      color: var(--text);
+      border-bottom-color: var(--dark);
+    }
+    .badge-count {
+      background: #f3f4f6;
+      color: #374151;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: 999px;
+    }
 
-        /* 1. TOP HEADER */
-        .tt-header {
-            background: #0c0e12; border-bottom: 1px solid var(--border-dim);
-            height: 44px; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; flex-shrink: 0;
-        }
-        .header-left { display: flex; align-items: center; gap: 20px; }
-        .tt-logo { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 800; letter-spacing: 0.5px; color: #fff; }
-        .logo-circle { width: 14px; height: 14px; border-radius: 50%; background: var(--tasty-red); display: inline-block; }
-        
-        .header-tabs { display: flex; gap: 18px; margin-left: 10px; }
-        .hdr-tab { background: none; border: none; color: var(--text-muted); font-size: 12px; font-weight: 700; cursor: pointer; padding: 12px 0; border-bottom: 2px solid transparent; }
-        .hdr-tab:hover { color: #fff; }
-        .hdr-tab.active { color: #fff; border-bottom-color: #fff; }
+    main {
+      max-width: 1280px;
+      margin: 20px auto;
+      padding: 0 20px 40px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+      overflow: hidden;
+    }
+    .card-header {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .card-title { font-weight: 700; font-size: 14px; }
 
-        .header-center { display: flex; align-items: center; gap: 12px; flex: 1; max-width: 600px; margin: 0 20px; }
-        .btn-ai-search {
-            background: #181c24; border: 1px solid #2d3340; color: #d0d7e5; padding: 5px 10px;
-            border-radius: 4px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px; white-space: nowrap;
-        }
-        .btn-ai-search:hover { border-color: #444e63; color: #fff; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    th {
+      text-align: left;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      background: #fafafa;
+    }
+    td {
+      padding: 14px 16px;
+      border-bottom: 1px solid #f3f4f6;
+      vertical-align: middle;
+    }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #fafafa; }
 
-        .search-container { position: relative; width: 100%; }
-        .search-input {
-            width: 100%; background: #13161c; border: 1px solid #282e3a; color: #fff;
-            padding: 6px 12px 6px 30px; border-radius: 4px; font-size: 12px; font-weight: 600;
-        }
-        .search-input:focus { outline: none; border-color: var(--tasty-blue); }
-        .search-icon { position: absolute; left: 10px; top: 7px; color: var(--text-dim); }
+    .item-cell {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .ticker-circle {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: #111827;
+      color: #fff;
+      font-weight: 800;
+      font-size: 11px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .ticker-circle.call { background: #065f46; }
+    .ticker-circle.put { background: #991b1b; }
+    .item-title { font-weight: 700; font-size: 13px; display: flex; align-items: center; gap: 6px; }
+    .tag-opt {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: #f3f4f6;
+      color: #374151;
+    }
+    .item-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
 
-        .header-right { display: flex; align-items: center; gap: 14px; }
-        .clock-display { font-size: 11px; color: var(--text-muted); font-weight: 600; }
-        .market-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--tasty-green); display: inline-block; margin-right: 4px; }
-        .market-dot.closed { background: var(--tasty-red); }
+    .pos { color: var(--green); font-weight: 700; }
+    .neg { color: var(--red); font-weight: 700; }
+    .sub-pct { font-size: 11px; font-weight: 600; display: block; margin-top: 2px; }
 
-        .account-pill {
-            background: #1a1e26; border: 1px solid #282f3d; padding: 4px 10px; border-radius: 4px;
-            font-size: 11px; font-weight: 700; color: #e1e7f0; display: flex; align-items: center; gap: 8px; cursor: pointer;
-        }
-        .btn-icon-hdr { background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 14px; }
-        .btn-icon-hdr:hover { color: #fff; }
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+    .btn:hover { background: #f3f4f6; }
+    .btn-primary { background: var(--dark); color: #fff; border-color: var(--dark); }
+    .btn-primary:hover { background: #1f2937; }
+    .btn-sell { background: #fff; color: var(--red); border-color: #fecaca; }
+    .btn-sell:hover { background: var(--red-bg); }
+    .btn-buy { background: var(--green-bg); color: #166534; border-color: #bbf7d0; }
+    .btn-buy:hover { background: #bbf7d0; }
+    .btn-sm { padding: 4px 9px; font-size: 11px; }
 
-        /* 2. MAIN LAYOUT (LEFT BAR + CONTENT + RIGHT BAR) */
-        .app-body { flex: 1; display: flex; overflow: hidden; }
+    .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .pill-green { background: var(--green-bg); color: #166534; }
+    .pill-red { background: var(--red-bg); color: #991b1b; }
+    .pill-blue { background: var(--blue-bg); color: #1e40af; }
+    .pill-amber { background: var(--amber-bg); color: #92400e; }
 
-        /* LEFT VERTICAL TOOLBAR */
-        .left-nav {
-            width: 58px; background: #0c0e12; border-right: 1px solid var(--border-dim);
-            display: flex; flex-direction: column; align-items: center; padding: 10px 0; gap: 6px; flex-shrink: 0;
-        }
-        .nav-item {
-            width: 50px; height: 44px; display: flex; flex-direction: column; align-items: center; justify-content: center;
-            background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 9px; font-weight: 700;
-            border-radius: 4px; gap: 4px; transition: 0.15s;
-        }
-        .nav-item:hover { color: #fff; background: #161920; }
-        .nav-item.active { color: #fff; background: #1c212b; position: relative; }
-        .nav-item.active::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px; background: var(--tasty-blue); border-radius: 0 2px 2px 0; }
-        .nav-item svg { width: 16px; height: 16px; fill: currentColor; }
+    /* Watchlist & Option Chain */
+    .ticker-groups {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .group-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .group-lbl {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--muted);
+      text-transform: uppercase;
+      min-width: 115px;
+    }
+    .t-chip {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      padding: 6px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .t-chip:hover { border-color: #9ca3af; }
+    .t-chip.active {
+      background: var(--dark);
+      color: #fff;
+      border-color: var(--dark);
+    }
+    .t-chip .chg { font-size: 11px; font-weight: 600; }
 
-        /* WATCHLIST DRAWER (COLLAPSIBLE) */
-        .watchlist-drawer {
-            width: 210px; background: #12151b; border-right: 1px solid var(--border-dim);
-            display: flex; flex-direction: column; flex-shrink: 0;
-        }
-        .wl-header { padding: 10px 12px; font-size: 11px; font-weight: 700; color: var(--text-muted); border-bottom: 1px solid var(--border-dim); }
-        .wl-table { width: 100%; border-collapse: collapse; font-size: 11px; }
-        .wl-table th { padding: 6px 12px; color: var(--text-dim); text-align: left; font-size: 10px; font-weight: 700; border-bottom: 1px solid var(--border-dim); }
-        .wl-table td { padding: 8px 12px; border-bottom: 1px solid #1a1e27; cursor: pointer; }
-        .wl-row:hover { background: #181d26; }
-        .wl-row.active { background: #1c222e; }
-        .wl-sym { font-weight: 800; color: #fff; }
-        .wl-bid { color: var(--tasty-green); font-weight: 700; text-align: right; }
-        .wl-ask { color: var(--tasty-red); font-weight: 700; text-align: right; }
+    .chain-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 14px 18px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 14px;
+    }
+    .chain-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 980px) {
+      .chain-grid { grid-template-columns: 1fr; }
+    }
+    .ideal-row td { background: #f0fdf4; }
+    .otm-cell { background: #f8fafc; }
+    .itm-cell { background: #ffffff; opacity: 0.78; }
+    .ideal-otm-cell { background: #ecfdf5 !important; font-weight: 700; }
+    .spot-divider td {
+      background: #111827 !important;
+      color: #ffffff;
+      text-align: center;
+      font-weight: 800;
+      font-size: 12px;
+      padding: 7px 12px;
+      letter-spacing: 0.4px;
+    }
+    .strike-col {
+      background: #f3f4f6 !important;
+      font-weight: 800;
+      text-align: center;
+      border-left: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    .exp-pills {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .exp-pill {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 6px 11px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .exp-pill:hover { border-color: #9ca3af; }
+    .exp-pill.active { background: #6d28d9; color: #fff; border-color: #6d28d9; }
+    .ask-btn {
+      border: 1px solid #bbf7d0;
+      background: #dcfce7;
+      color: #166534;
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .ask-btn:hover { background: #bbf7d0; }
+    .otm-badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: #e0f2fe;
+      color: #0369a1;
+      margin-left: 4px;
+    }
+    .itm-badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: #f3f4f6;
+      color: #6b7280;
+      margin-left: 4px;
+    }
+    .empty-box {
+      padding: 48px 20px;
+      text-align: center;
+      color: var(--muted);
+    }
 
-        /* CENTER TRADING AREA */
-        .trading-container { flex: 1; display: flex; flex-direction: column; overflow: hidden; background: #13161c; }
-
-        /* ASSET QUOTE STRIP */
-        .quote-strip {
-            background: #151820; border-bottom: 1px solid var(--border-dim);
-            padding: 8px 16px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; flex-wrap: wrap; gap: 10px;
-        }
-        .quote-id-box { display: flex; align-items: center; gap: 10px; }
-        .sym-badge { background: #0c0e12; border: 1px solid #2b313e; padding: 4px 8px; border-radius: 4px; font-size: 14px; font-weight: 900; color: #fff; }
-        .pill-24h { background: #262c38; font-size: 10px; padding: 2px 5px; border-radius: 3px; color: #9aa5b8; font-weight: 700; }
-        .sym-company { font-size: 11px; color: var(--text-muted); max-width: 150px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
-        .quote-metrics { display: flex; align-items: center; gap: 18px; }
-        .q-metric { display: flex; flex-direction: column; }
-        .qm-label { font-size: 9px; font-weight: 700; color: var(--text-dim); text-transform: uppercase; }
-        .qm-val { font-size: 12px; font-weight: 800; color: #fff; }
-
-        .bid-ask-pills { display: flex; gap: 6px; }
-        .price-box {
-            background: #1b1313; border: 1px solid #4a1d1d; border-radius: 4px; padding: 3px 10px; text-align: center; cursor: pointer;
-        }
-        .price-box.ask { background: #121c15; border-color: #174226; }
-        .price-box:hover { filter: brightness(1.25); }
-        .pb-label { font-size: 8px; font-weight: 800; color: var(--text-dim); text-transform: uppercase; }
-        .pb-val { font-size: 13px; font-weight: 800; }
-        .pb-val.bid { color: var(--tasty-green); }
-        .pb-val.ask { color: var(--tasty-red); }
-
-        /* ACCOUNT BALANCES BAR */
-        .account-bar {
-            background: #101318; border-bottom: 1px solid var(--border-dim);
-            padding: 6px 16px; display: flex; align-items: center; gap: 24px; font-size: 11px; flex-shrink: 0; overflow-x: auto;
-        }
-        .acc-info-item { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; }
-        .acc-info-item .lbl { color: var(--text-dim); font-weight: 600; font-size: 10px; }
-        .acc-info-item .val { font-weight: 800; color: #fff; }
-
-        /* CONTROLS RIBBON (STRATEGY & FILTERS) */
-        .controls-ribbon {
-            background: #14171f; border-bottom: 1px solid var(--border-dim);
-            padding: 6px 16px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; flex-wrap: wrap; gap: 10px;
-        }
-        .ribbon-left { display: flex; align-items: center; gap: 14px; }
-        .btn-toggle-group { display: inline-flex; background: #0c0e12; border: 1px solid #232833; border-radius: 4px; overflow: hidden; }
-        .btn-toggle {
-            background: none; border: none; color: var(--text-muted); padding: 5px 12px; font-size: 11px; font-weight: 700; cursor: pointer;
-        }
-        .btn-toggle.active { background: var(--tasty-blue); color: #fff; }
-
-        .ribbon-select {
-            background: #0c0e12; border: 1px solid #282f3d; color: #d0d7e5; padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: 700;
-        }
-
-        .strategy-selector { display: flex; align-items: center; gap: 6px; }
-        .btn-strat-mode {
-            padding: 4px 10px; border-radius: 4px; font-size: 11px; font-weight: 800; cursor: pointer; border: 1px solid #333a4a; background: #1e2430; color: #fff;
-        }
-        .btn-strat-mode.active-short { background: var(--tasty-red); border-color: var(--tasty-red); }
-        .btn-strat-mode.active-long { background: var(--tasty-green); border-color: var(--tasty-green); }
-
-        /* 3. OPTIONS TABLE / CHAIN */
-        .table-viewport { flex: 1; overflow-y: auto; overflow-x: auto; position: relative; }
-
-        .chain-table-tt { width: 100%; border-collapse: collapse; font-size: 11px; text-align: center; }
-        
-        /* EXPIRATION HEADER BANNER */
-        .exp-banner {
-            background: #143e6b; color: #fff; font-weight: 800; font-size: 12px;
-            padding: 8px 16px; position: sticky; top: 0; z-index: 10; display: flex; justify-content: space-between; align-items: center;
-            border-bottom: 1px solid #1a568c; cursor: pointer;
-        }
-        .exp-left { display: flex; align-items: center; gap: 10px; }
-        .exp-pill-w { background: #0c2642; font-size: 9px; padding: 1px 5px; border-radius: 3px; border: 1px solid #1c5b96; font-weight: 800; }
-        .exp-cols-title { font-weight: 900; letter-spacing: 0.5px; }
-
-        /* COLUMN HEADERS */
-        .chain-table-tt th {
-            background: #0f1217; color: var(--text-dim); padding: 7px 4px; font-size: 10px; font-weight: 700;
-            position: sticky; top: 33px; z-index: 9; border-bottom: 1px solid var(--border-dim);
-        }
-        .th-calls { color: #8cb9e6; text-align: right; }
-        .th-puts { color: #8cb9e6; text-align: left; }
-        .th-strike { color: #fff; background: #131720; width: 65px; }
-
-        /* CHAIN ROWS */
-        .chain-row { border-bottom: 1px solid #1c202a; transition: background 0.1s; }
-        .chain-row:hover { background: #1b202a !important; }
-        .chain-row.selected-strike-row { background: var(--selected-row) !important; }
-
-        .chain-row td { padding: 6px 4px; white-space: nowrap; font-variant-numeric: tabular-nums; }
-
-        /* SD BADGE CELLS */
-        .sd-cell { width: 45px; text-align: left; padding-left: 8px !important; }
-        .sd-badge {
-            background: #143750; color: var(--sd-cyan); font-size: 9px; font-weight: 800;
-            padding: 2px 5px; border-radius: 3px; display: inline-block;
-        }
-
-        /* STRIKE CELL & ITM BARS */
-        .cell-strike {
-            font-weight: 800; color: #fff; background: #12151c; position: relative;
-            border-left: 1px solid var(--border-dim); border-right: 1px solid var(--border-dim);
-        }
-        .itm-bar-call { position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--itm-call-bar); }
-        .itm-bar-put { position: absolute; right: 0; top: 0; bottom: 0; width: 4px; background: var(--itm-put-bar); }
-
-        .call-itm-area { background: var(--itm-call-bg); }
-        .put-itm-area { background: var(--itm-put-bg); }
-
-        /* CLICKABLE BID / ASK */
-        .btn-quote { cursor: pointer; font-weight: 700; border-radius: 3px; padding: 3px 6px; transition: 0.1s; display: inline-block; }
-        .btn-quote:hover { background: #2f3747; color: #fff; }
-        .btn-quote.bid-side { color: #e1e7f0; }
-        .btn-quote.ask-side { color: #e1e7f0; }
-
-        /* SELECTED LEG BADGE */
-        .leg-badge {
-            padding: 2px 6px; border-radius: 3px; font-size: 10px; font-weight: 900; display: inline-block;
-        }
-        .leg-badge.bto { background: var(--tasty-green); color: #000; }
-        .leg-badge.sto { background: var(--tasty-red); color: #fff; }
-
-        /* SPOT PRICE CURRENT LINE */
-        .spot-price-line {
-            background: rgba(240, 185, 11, 0.08); border-top: 2px solid var(--yellow-spot); border-bottom: 2px solid var(--yellow-spot);
-        }
-        .spot-arrow-badge {
-            background: var(--yellow-spot); color: #000; font-size: 9px; font-weight: 900; padding: 1px 4px; border-radius: 2px;
-        }
-
-        /* 4. TASTYTRADE ORDER DOCK (BOTTOM DRAWER) */
-        .order-dock {
-            background: #14171e; border-top: 1px solid #282f3e; flex-shrink: 0;
-            display: flex; flex-direction: column; z-index: 20; box-shadow: 0 -4px 16px rgba(0,0,0,0.4);
-        }
-
-        /* DOCK HEADER METRICS STRIP */
-        .dock-top {
-            background: #101217; padding: 7px 16px; display: flex; align-items: center; justify-content: space-between;
-            border-bottom: 1px solid var(--border-dim); flex-wrap: wrap; gap: 10px;
-        }
-        .dock-left-title { display: flex; align-items: center; gap: 14px; }
-        .trade-title { font-size: 12px; font-weight: 800; color: #fff; display: flex; align-items: center; gap: 6px; }
-
-        .metrics-strip { display: flex; align-items: center; gap: 16px; font-size: 11px; }
-        .m-item { display: flex; gap: 4px; }
-        .m-lbl { color: var(--text-dim); font-weight: 700; }
-        .m-val { font-weight: 800; color: #fff; }
-        .m-val.green { color: var(--tasty-green); }
-        .m-val.red { color: var(--tasty-red); }
-
-        .dock-right-actions { display: flex; align-items: center; gap: 10px; }
-        .btn-dock-text { background: none; border: none; color: var(--text-muted); font-size: 11px; font-weight: 700; cursor: pointer; }
-        .btn-dock-text:hover { color: #fff; }
-
-        /* ORDER DETAILS STRIP */
-        .dock-controls {
-            padding: 8px 16px; display: flex; align-items: center; justify-content: space-between;
-            border-bottom: 1px solid #1c212a; flex-wrap: wrap; gap: 12px;
-        }
-        .order-leg-info { display: flex; align-items: center; gap: 12px; font-size: 12px; font-weight: 700; }
-        .leg-pill-action { padding: 3px 7px; border-radius: 3px; font-size: 10px; font-weight: 900; }
-        .leg-pill-action.buy { background: var(--tasty-green); color: #000; }
-        .leg-pill-action.sell { background: var(--tasty-red); color: #fff; }
-
-        .limit-price-group { display: flex; align-items: center; gap: 8px; }
-        .price-spinner-box { display: flex; align-items: center; background: #0c0e12; border: 1px solid #282f3d; border-radius: 4px; overflow: hidden; }
-        .spinner-btn { background: none; border: none; color: var(--text-muted); width: 24px; height: 26px; cursor: pointer; font-size: 13px; font-weight: 800; }
-        .spinner-btn:hover { background: #1e2430; color: #fff; }
-        .spinner-input { width: 55px; background: none; border: none; color: #fff; text-align: center; font-size: 12px; font-weight: 800; }
-        .spinner-input:focus { outline: none; }
-
-        /* SLIDER AND SUBMIT BUTTON */
-        .dock-exec-row {
-            padding: 8px 16px; display: flex; align-items: center; justify-content: space-between; gap: 20px;
-        }
-        .mid-nat-slider-area { flex: 1; max-width: 450px; display: flex; flex-direction: column; gap: 4px; }
-        .slider-labels { display: flex; justify-content: space-between; font-size: 10px; font-weight: 800; color: var(--text-dim); }
-        .slider-labels .mid-lbl { color: var(--tasty-green); }
-        .slider-track-wrap { position: relative; height: 16px; display: flex; align-items: center; }
-        .slider-bar-bg { width: 100%; height: 4px; background: #262c38; border-radius: 2px; position: relative; }
-        .slider-bar-fill { height: 100%; background: var(--tasty-green); border-radius: 2px; width: 50%; }
-        .slider-thumb {
-            width: 12px; height: 12px; border-radius: 50%; background: #fff; position: absolute; left: 50%; top: 2px;
-            transform: translateX(-50%); cursor: pointer; box-shadow: 0 0 6px rgba(0,0,0,0.6);
-        }
-
-        .btn-review-send {
-            background: var(--tasty-salmon); color: #fff; border: none; padding: 10px 24px;
-            border-radius: 4px; font-size: 13px; font-weight: 800; cursor: pointer; transition: 0.15s; letter-spacing: 0.3px;
-        }
-        .btn-review-send:hover { background: var(--tasty-salmon-hover); }
-
-        /* RIGHT VERTICAL TOOLBAR */
-        .right-nav {
-            width: 52px; background: #0c0e12; border-left: 1px solid var(--border-dim);
-            display: flex; flex-direction: column; align-items: center; padding: 10px 0; gap: 6px; flex-shrink: 0;
-        }
-        .r-nav-btn {
-            width: 46px; height: 42px; display: flex; flex-direction: column; align-items: center; justify-content: center;
-            background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 8px; font-weight: 700;
-            border-radius: 4px; gap: 4px;
-        }
-        .r-nav-btn:hover { color: #fff; background: #161920; }
-        .r-nav-btn.active { color: #fff; background: #1c212b; }
-
-        /* MODAL DE CONFIRMACIÓN (REVIEW & SEND) */
-        .modal-overlay {
-            position: fixed; inset: 0; background: rgba(0,0,0,0.7); display: none; align-items: center; justify-content: center; z-index: 999;
-        }
-        .modal-overlay.active { display: flex; }
-        .tt-modal {
-            background: #181b22; border: 1px solid var(--border-subtle); border-radius: 6px; width: 90%; max-width: 520px;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.8); overflow: hidden;
-        }
-        .modal-header { padding: 14px 18px; border-bottom: 1px solid var(--border-dim); display: flex; justify-content: space-between; align-items: center; }
-        .modal-title { font-size: 13px; font-weight: 800; color: #fff; }
-        .modal-body { padding: 18px; }
-        .modal-order-summary { background: #0f1217; border: 1px solid #232833; border-radius: 4px; padding: 12px; margin-bottom: 14px; font-size: 13px; font-weight: 800; color: #fff; }
-        .modal-row { display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 6px; color: var(--text-muted); }
-        .modal-row span:last-child { color: #fff; font-weight: 700; }
-        .modal-footer { padding: 12px 18px; border-top: 1px solid var(--border-dim); display: flex; justify-content: flex-end; gap: 10px; }
-        .btn-modal-cancel { background: #262c37; color: #fff; border: none; padding: 8px 16px; border-radius: 4px; font-weight: 700; cursor: pointer; }
-        .btn-modal-submit { background: var(--tasty-salmon); color: #fff; border: none; padding: 8px 18px; border-radius: 4px; font-weight: 800; cursor: pointer; }
-
-        /* TOAST NOTIFICATION */
-        .toast {
-            position: fixed; bottom: 20px; right: 20px; background: #1c212b; border: 1px solid #333d4f;
-            color: #fff; padding: 10px 18px; border-radius: 4px; font-size: 12px; font-weight: 700; z-index: 1000;
-            display: none; align-items: center; gap: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.5);
-        }
-        .toast.show { display: flex; animation: slideUp 0.2s ease-out; }
-        @keyframes slideUp { from { transform: translateY(10px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
-    </style>
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(17, 24, 39, 0.5);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 60;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface);
+      border-radius: 14px;
+      width: 100%;
+      max-width: 440px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.22);
+      overflow: hidden;
+    }
+    .modal-head {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 800;
+      font-size: 15px;
+    }
+    .modal-body {
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .form-row { display: flex; flex-direction: column; gap: 5px; }
+    .form-row label { font-size: 12px; font-weight: 600; color: #374151; }
+    .form-row input, .form-row select {
+      padding: 8px 10px;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      font-size: 13px;
+      font-family: inherit;
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .modal-foot {
+      padding: 14px 20px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      background: #fafafa;
+    }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--dark);
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+      z-index: 80;
+      display: none;
+    }
+    .account-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .acc-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+    .acc-card .lbl { font-size: 12px; color: var(--muted); }
+    .acc-card .val { font-size: 22px; font-weight: 800; margin-top: 4px; }
+  </style>
 </head>
 <body>
-
-    <!-- 1. TOP NAVBAR -->
-    <header class="tt-header">
-        <div class="header-left">
-            <div class="tt-logo">
-                <span class="logo-circle"></span>
-                <span>tastytrade</span>
-            </div>
-            <div class="header-tabs">
-                <button class="hdr-tab" onclick="switchMainTab('dashboard')">Dashboard</button>
-                <button class="hdr-tab active" onclick="switchMainTab('trading')">Trading</button>
-                <button class="hdr-tab" onclick="switchMainTab('manage')">Manage</button>
-            </div>
-        </div>
-
-        <div class="header-center">
-            <button class="btn-ai-search" onclick="showToast('AI Search activado', '✨')">
-                <span>✨</span> AI Search
-            </button>
-            <div class="search-container">
-                <span class="search-icon">🔍</span>
-                <input id="symbol-search-input" type="text" class="search-input" placeholder="Find a symbol or company (e.g. SLV, SPY, NVDA)" value="SLV" onkeydown="if(event.key==='Enter') loadSymbol(this.value)">
-            </div>
-        </div>
-
-        <div class="header-right">
-            <div class="clock-display">
-                <span id="market-status-dot" class="market-dot"></span>
-                <span id="live-clock">19/10/2026 13:46:33 CEST</span>
-            </div>
-            <div class="account-pill" onclick="openAccountSettingsModal()" title="Configuración de Cuenta & Backup">
-                <span>Individual 5WJ36588</span>
-                <span style="color: var(--tasty-green); font-size: 10px;">● Bal</span>
-            </div>
-            <button class="btn-icon-hdr" onclick="openAccountSettingsModal()" title="Ajustes & Respaldo">⚙️</button>
-            <button class="btn-icon-hdr" onclick="showToast('Simulador Paper Trading Activo', 'ℹ️')" title="Sign out">🚪</button>
-        </div>
-    </header>
-
-    <!-- 2. MAIN BODY (LEFT NAV + TRADING + RIGHT NAV) -->
-    <div class="app-body">
-        
-        <!-- LEFT VERTICAL TOOLBAR -->
-        <nav class="left-nav">
-            <button class="nav-item" onclick="switchView('positions')">
-                <svg viewBox="0 0 24 24"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
-                <span>Positions</span>
-            </button>
-            <button class="nav-item active" onclick="switchView('trade')">
-                <svg viewBox="0 0 24 24"><path d="M16 6l2.29 2.29-4.88 4.88-4-4L2 16.59 3.41 18l6-6 4 4 6.3-6.29L22 12V6z"/></svg>
-                <span>Trade</span>
-            </button>
-            <button class="nav-item" onclick="switchView('activity')">
-                <svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 14l-5-5 1.41-1.41L12 14.17l7.59-7.59L21 8l-9 9z"/></svg>
-                <span>Activity</span>
-            </button>
-            <button class="nav-item" onclick="toggleWatchlist()">
-                <svg viewBox="0 0 24 24"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>
-                <span>Watchlist</span>
-            </button>
-            <button class="nav-item" onclick="showToast('Predict tool', '🔮')">
-                <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
-                <span>Predict</span>
-            </button>
-            <button class="nav-item" onclick="showToast('News & Research', '📰')">
-                <svg viewBox="0 0 24 24"><path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm-5 14H4v-4h11v4zm0-5H4V9h11v4zm5 5h-4V9h4v9z"/></svg>
-                <span>News</span>
-            </button>
-            <button class="nav-item" onclick="showToast('tastylive stream', '📺')">
-                <svg viewBox="0 0 24 24"><path d="M21 3H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h5v2h8v-2h5c1.1 0 1.99-.9 1.99-2L23 5c0-1.1-.9-2-2-2zm0 14H3V5h18v12z"/></svg>
-                <span>tastylive</span>
-            </button>
-            <button class="nav-item" onclick="showToast('Gráficos Interactivos', '📊')">
-                <svg viewBox="0 0 24 24"><path d="M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z"/></svg>
-                <span>Chart</span>
-            </button>
-        </nav>
-
-        <!-- WATCHLIST DRAWER (RECENT SYMBOLS) -->
-        <aside id="watchlist-panel" class="watchlist-drawer" style="overflow-y: auto;">
-            <div class="wl-header" style="position: sticky; top: 0; background: #12151b; z-index: 2;">Recent Symbols (27)</div>
-            <table class="wl-table">
-                <thead>
-                    <tr style="position: sticky; top: 33px; background: #12151b; z-index: 2;">
-                        <th>Symbol</th>
-                        <th style="text-align: right;">Bid</th>
-                        <th style="text-align: right;">Ask</th>
-                    </tr>
-                </thead>
-                <tbody id="watchlist-tbody">
-                    <!-- Filas dinámicas generadas desde WATCHLIST_SYMBOLS -->
-                </tbody>
-            </table>
-            <div class="wl-header" style="margin-top: auto; border-top: 1px solid var(--border-dim); border-bottom: none; position: sticky; bottom: 0; background: #12151b;">
-                Watchlist: Active Assets
-            </div>
-        </aside>
-
-        <!-- CENTER TRADING AREA -->
-        <main class="trading-container">
-            
-            <!-- QUOTE BAR (EXACT TASTYTRADE STYLE) -->
-            <section class="quote-strip">
-                <div class="quote-id-box">
-                    <div id="q-sym-badge" class="sym-badge">SLV</div>
-                    <span class="pill-24h">24h</span>
-                    <div id="q-company" class="sym-company">iShares Silver Trust</div>
-                </div>
-
-                <div class="quote-metrics">
-                    <div class="q-metric">
-                        <span class="qm-label">IV Rank</span>
-                        <span id="q-iv-rank" class="qm-val">10.3</span>
-                    </div>
-                    <div class="q-metric">
-                        <span class="qm-label">Last</span>
-                        <span id="q-last" class="qm-val">51.51</span>
-                    </div>
-                    <div class="q-metric">
-                        <span class="qm-label">Chg</span>
-                        <span id="q-chg" class="qm-val" style="color: var(--text-muted);">0.00</span>
-                    </div>
-                    <div class="q-metric">
-                        <span class="qm-label">Chg %</span>
-                        <span id="q-chg-pct" class="qm-val" style="color: var(--text-muted);">0.00%</span>
-                    </div>
-                    <div class="bid-ask-pills">
-                        <div class="price-box" onclick="quickSelectSide('BID')">
-                            <div class="pb-label">Bid (Sell)</div>
-                            <div id="q-bid" class="pb-val bid">52.03</div>
-                        </div>
-                        <div class="price-box ask" onclick="quickSelectSide('ASK')">
-                            <div class="pb-label">Ask (Buy)</div>
-                            <div id="q-ask" class="pb-val ask">52.04</div>
-                        </div>
-                    </div>
-                    <div class="q-metric">
-                        <span class="qm-label">Size</span>
-                        <span class="qm-val">800×200</span>
-                    </div>
-                    <div class="q-metric">
-                        <span class="qm-label">Vol</span>
-                        <span id="q-vol" class="qm-val">318K</span>
-                    </div>
-                    <div class="q-metric" style="display: none;" id="mobile-hide-arcx">
-                        <span class="qm-label">ARCM</span>
-                        <span class="qm-val">Fractional</span>
-                    </div>
-                </div>
-            </section>
-
-            <!-- ACCOUNT BALANCES BAR -->
-            <section class="account-bar">
-                <div class="acc-info-item">
-                    <span class="lbl">Account(s) 1/1:</span>
-                    <span class="val">Individual 5WJ36588</span>
-                </div>
-                <div class="acc-info-item">
-                    <span class="lbl">Net Liq:</span>
-                    <span id="acc-net-liq" class="val">$100,000.00</span>
-                </div>
-                <div class="acc-info-item">
-                    <span class="lbl">P/L Day:</span>
-                    <span id="acc-pl-day" class="val">$0.00</span>
-                </div>
-                <div class="acc-info-item">
-                    <span class="lbl">P/L YTD:</span>
-                    <span id="acc-pl-ytd" class="val">$0.00</span>
-                </div>
-                <div class="acc-info-item">
-                    <span class="lbl">Option BP:</span>
-                    <span id="acc-opt-bp" class="val">$100,000.00</span>
-                </div>
-                <div class="acc-info-item">
-                    <span class="lbl">Stock BP:</span>
-                    <span id="acc-stock-bp" class="val">$200,000.00</span>
-                </div>
-                <div class="acc-info-item">
-                    <span class="lbl">P/L Open:</span>
-                    <span id="acc-pl-open" class="val">$0.00</span>
-                </div>
-            </section>
-
-            <!-- TRADING CONTROLS RIBBON -->
-            <section class="controls-ribbon">
-                <div class="ribbon-left">
-                    <div class="btn-toggle-group">
-                        <button class="btn-toggle active">Options</button>
-                        <button class="btn-toggle" onclick="showToast('Trading de acciones físicas', '📈')">Shares</button>
-                    </div>
-
-                    <div class="btn-toggle-group">
-                        <button class="btn-toggle active">Table</button>
-                        <button class="btn-toggle" onclick="showToast('Curve Mode', '📉')">Curve</button>
-                        <button class="btn-toggle" onclick="showToast('Active Trader', '⚡')">Active</button>
-                    </div>
-
-                    <div style="display: flex; align-items: center; gap: 6px;">
-                        <span style="font-size: 10px; color: var(--text-dim); font-weight: 700;">Strikes</span>
-                        <select id="strikes-count-select" class="ribbon-select" onchange="renderChainTable()">
-                            <option value="6">6</option>
-                            <option value="10">10</option>
-                            <option value="14" selected>14</option>
-                            <option value="20">20</option>
-                            <option value="ALL">ALL</option>
-                        </select>
-                    </div>
-
-                    <div style="display: flex; align-items: center; gap: 6px;">
-                        <span style="font-size: 10px; color: var(--text-dim); font-weight: 700;">Side Filter</span>
-                        <span style="font-size: 11px; font-weight: 700; color: #fff;">Calls/Puts &gt;</span>
-                    </div>
-
-                    <div class="strategy-selector">
-                        <span style="font-size: 10px; color: var(--text-dim); font-weight: 700;">Strategy</span>
-                        <select id="strat-type-select" class="ribbon-select" onchange="changeStrategyPreset(this.value)">
-                            <option value="Single">Single Option</option>
-                            <option value="Vertical" selected>Vertical</option>
-                            <option value="Strangle">Strangle</option>
-                            <option value="Straddle">Straddle</option>
-                            <option value="IronCondor">Iron Condor</option>
-                        </select>
-                        <button id="btn-strat-side" class="btn-strat-mode active-short" onclick="toggleShortLong()">Short</button>
-                        <button id="btn-strat-cp" class="btn-strat-mode" onclick="toggleCallPut()">Put</button>
-                        <button class="btn-strat-mode" onclick="swapLegs()" title="Swap legs">⇄</button>
-                    </div>
-                </div>
-
-                <div style="display: flex; align-items: center; gap: 10px;">
-                    <button class="btn-strat-mode" onclick="refreshMarketData()" title="Refrescar cotizaciones">↻</button>
-                </div>
-            </section>
-
-            <!-- 3. OPTIONS CHAIN TABLE VIEWPORT -->
-            <div id="chain-viewport" class="table-viewport">
-                
-                <!-- BLUE EXPIRATION HEADER BANNER -->
-                <div class="exp-banner" onclick="toggleExpirationsDropdown()" title="Haz clic para cambiar la fecha de vencimiento">
-                    <div class="exp-left">
-                        <span id="exp-arrow-icon" style="font-size: 10px; transition: transform 0.2s;">▼</span>
-                        <span id="exp-date-title">Oct 21, 2026</span>
-                        <span class="exp-pill-w">w</span>
-                        <span>📊</span>
-                        <span class="exp-cols-title" style="color: #9eccf2;">CALLS</span>
-                    </div>
-                    <div style="font-size: 11px; font-weight: 800; color: #fff;">
-                        <span id="exp-dte-title">2d</span>
-                    </div>
-                    <div style="display: flex; align-items: center; gap: 14px;">
-                        <span class="exp-cols-title" style="color: #9eccf2;">PUTS</span>
-                        <span id="exp-ivx-title" style="font-size: 11px; color: #bad5ec; font-weight: 700;">IVX: 33.3% (±1.24)</span>
-                    </div>
-                </div>
-
-                <!-- CONTENEDOR DESPLEGABLE DE TODOS LOS VENCIMIENTOS REALES (DTE) -->
-                <div id="expirations-dropdown-panel" style="display: none; background: #0c1a2e; border: 1px solid #1c5b96; padding: 10px 14px; gap: 8px; flex-wrap: wrap; z-index: 15; position: sticky; top: 34px;">
-                    <span style="font-size: 11px; font-weight: 800; color: #8cb9e6; width: 100%; display: block; margin-bottom: 4px;">📅 VENCIMIENTOS REALES DE MERCADO DISPONIBLES (Haz clic para cambiar DTE):</span>
-                    <div id="expirations-chips-list" style="display: flex; gap: 6px; flex-wrap: wrap;"></div>
-                </div>
-
-                <!-- TABLE HEADER & BODY -->
-                <table class="chain-table-tt">
-                    <thead>
-                        <tr>
-                            <th class="sd-cell"></th>
-                            <th class="th-calls">Theta &gt;</th>
-                            <th class="th-calls">Delta &gt;</th>
-                            <th class="th-calls" style="color: #bad5ec;">Precio</th>
-                            <th class="th-calls">Bid (Sell)</th>
-                            <th class="th-calls">Ask (Buy)</th>
-                            <th class="th-strike">Strike ^</th>
-                            <th class="th-puts">Bid (Sell)</th>
-                            <th class="th-puts">Ask (Buy)</th>
-                            <th class="th-puts" style="color: #bad5ec;">Precio</th>
-                            <th class="th-puts">Delta &gt;</th>
-                            <th class="th-puts">Theta &gt;</th>
-                            <th style="width: 70px;"></th>
-                        </tr>
-                    </thead>
-                    <tbody id="chain-tbody">
-                        <!-- FILAS DINÁMICAS GENERADAS EN JAVASCRIPT -->
-                    </tbody>
-                </table>
-            </div>
-
-            <!-- TASTYTRADE ORDER DOCK (BOTTOM DRAWER) -->
-            <div id="tasty-dock" class="order-dock">
-                <!-- TOP METRICS STRIP -->
-                <div class="dock-top">
-                    <div class="dock-left-title">
-                        <div class="trade-title">
-                            <span>↗</span>
-                            <span id="dock-trade-title">New Trade SLV</span>
-                        </div>
-                        <button class="btn-dock-text" onclick="showToast('Quick Analysis', '📈')">📈 Quick Analysis</button>
-                    </div>
-
-                    <div class="metrics-strip">
-                        <div class="m-item"><span class="m-lbl">POP</span><span id="dock-pop" class="m-val">5%</span></div>
-                        <div class="m-item"><span class="m-lbl">EXT</span><span id="dock-ext" class="m-val">-27</span></div>
-                        <div class="m-item"><span class="m-lbl">P50</span><span id="dock-p50" class="m-val">27%</span></div>
-                        <div class="m-item"><span class="m-lbl">Delta</span><span id="dock-delta" class="m-val">-15.20</span></div>
-                        <div class="m-item"><span class="m-lbl">Theta</span><span id="dock-theta" class="m-val">-10.299</span></div>
-                        <div class="m-item"><span class="m-lbl">Max Profit</span><span id="dock-max-profit" class="m-val green">$4,973.00</span></div>
-                        <div class="m-item"><span class="m-lbl">Max Loss</span><span id="dock-max-loss" class="m-val red">-$27.00</span></div>
-                        <div class="m-item"><span class="m-lbl">BP Eff.</span><span id="dock-bp-eff" class="m-val">27.00 db</span></div>
-                    </div>
-
-                    <div class="dock-right-actions">
-                        <button class="btn-dock-text" onclick="showToast('Advanced Order Settings', '⚙️')">⚙ Advanced Order</button>
-                        <button class="btn-dock-text" onclick="clearTradeOrder()">🗑 Clear Trade</button>
-                    </div>
-                </div>
-
-                <!-- CONTROLS & LEGS ROW -->
-                <div class="dock-controls">
-                    <div class="order-leg-info">
-                        <span id="dock-leg-id">1</span>
-                        <span id="dock-leg-exp">Oct 21</span>
-                        <span id="dock-leg-dte">2d</span>
-                        <span id="dock-leg-strike" style="font-weight: 900; font-size: 13px;">50</span>
-                        <span id="dock-leg-type">P</span>
-                        <span id="dock-leg-badge" class="leg-pill-action buy">BTO</span>
-                        <span id="dock-leg-price">0.27</span>
-                        <span>🔒</span>
-                    </div>
-
-                    <div style="display: flex; align-items: center; gap: 14px;">
-                        <div class="limit-price-group">
-                            <span style="font-size: 11px; color: var(--text-dim); font-weight: 700;">Limit Price</span>
-                            <div class="price-spinner-box">
-                                <button class="spinner-btn" onclick="stepLimitPrice(-0.01)">-</button>
-                                <input id="dock-limit-price-input" type="number" step="0.01" class="spinner-input" value="0.27" oninput="updateLimitPriceFromInput(this.value)">
-                                <button class="spinner-btn" onclick="stepLimitPrice(0.01)">+</button>
-                            </div>
-                        </div>
-
-                        <div style="display: flex; align-items: center; gap: 6px;">
-                            <span style="font-size: 11px; color: var(--text-dim); font-weight: 700;">Order Type</span>
-                            <select id="dock-order-type" class="ribbon-select">
-                                <option value="Limit" selected>Limit</option>
-                                <option value="Market">Market</option>
-                            </select>
-                        </div>
-
-                        <div style="display: flex; align-items: center; gap: 6px;">
-                            <span style="font-size: 11px; color: var(--text-dim); font-weight: 700;">Time in Force</span>
-                            <select class="ribbon-select">
-                                <option value="Day" selected>Day</option>
-                                <option value="GTC">GTC</option>
-                            </select>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- SLIDER AND REVIEW BUTTON ROW -->
-                <div class="dock-exec-row">
-                    <div class="mid-nat-slider-area">
-                        <div class="slider-labels">
-                            <span id="slider-bid-label">BID (OPP) 0.24 db</span>
-                            <span id="slider-mid-label" class="mid-lbl">MID 0.25 db</span>
-                            <span id="slider-ask-label">ASK (NAT) 0.27 db</span>
-                        </div>
-                        <div class="slider-track-wrap">
-                            <div class="slider-bar-bg">
-                                <div id="slider-fill-bar" class="slider-bar-fill"></div>
-                                <div id="slider-thumb-btn" class="slider-thumb"></div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <button class="btn-review-send" onclick="openReviewModal()">Review &amp; Send</button>
-                </div>
-            </div>
-
-        </main>
-
-        <!-- RIGHT VERTICAL TOOLBAR -->
-        <aside class="right-nav">
-            <button class="r-nav-btn" onclick="showToast('Overview', '📋')">
-                <span>📋</span>
-                <span>Overview</span>
-            </button>
-            <button class="r-nav-btn" onclick="switchView('positions')">
-                <span>📊</span>
-                <span>Positions</span>
-            </button>
-            <button class="r-nav-btn" onclick="switchView('activity')">
-                <span>⚡</span>
-                <span>Activity</span>
-            </button>
-            <button class="r-nav-btn" onclick="toggleWatchlist()">
-                <span>⭐</span>
-                <span>Watchlist</span>
-            </button>
-            <button class="r-nav-btn" onclick="showToast('Alerts', '🔔')">
-                <span>🔔</span>
-                <span>Alerts</span>
-            </button>
-            <button class="r-nav-btn" onclick="showToast('tastylive', '📺')">
-                <span>📺</span>
-                <span>tastylive</span>
-            </button>
-            <button class="r-nav-btn" onclick="showToast('Order Chains', '⛓️')">
-                <span>⛓️</span>
-                <span>Chains</span>
-            </button>
-            <button class="r-nav-btn" onclick="showToast('Analysis', '📈')">
-                <span>📈</span>
-                <span>Analysis</span>
-            </button>
-        </aside>
-
+  <header>
+    <div style="display:flex; align-items:center; gap:14px;">
+      <div class="brand">
+        <span class="brand-badge">U</span>
+        <span>uCharts · Paper Money</span>
+      </div>
+      <div class="live-pill">
+        <span id="mkt-dot" class="dot"></span>
+        <span id="mkt-status">Conectando Alpaca...</span>
+      </div>
     </div>
 
-    <!-- MODAL DE CONFIRMACIÓN (REVIEW & SEND) -->
-    <div id="review-modal" class="modal-overlay">
-        <div class="tt-modal">
-            <div class="modal-header">
-                <span class="modal-title">Order Confirmation - tastytrade Paper</span>
-                <button class="btn-icon-hdr" onclick="closeReviewModal()">✕</button>
-            </div>
-            <div class="modal-body">
-                <div id="modal-summary-text" class="modal-order-summary">
-                    BUY 1 SLV 21 OCT 26 50.00 PUT @ 0.27 LMT [Day]
-                </div>
-                <div class="modal-row">
-                    <span>Estimated Cost / Credit:</span>
-                    <span id="modal-cost-val">$27.00 Debit</span>
-                </div>
-                <div class="modal-row">
-                    <span>Estimated Commission ($1.00/contract):</span>
-                    <span id="modal-comm-val">$1.00</span>
-                </div>
-                <div class="modal-row">
-                    <span>Regulatory Fees:</span>
-                    <span>$0.14</span>
-                </div>
-                <div class="modal-row" style="border-top: 1px solid var(--border-dim); padding-top: 6px; margin-top: 6px;">
-                    <span style="font-weight: 800; color: #fff;">Total Buying Power Effect:</span>
-                    <span id="modal-bp-effect" style="font-weight: 800; color: var(--tasty-salmon);">$28.14 Debit</span>
-                </div>
-                <div class="modal-row" style="margin-top: 10px;">
-                    <span>Max Profit:</span>
-                    <span id="modal-max-profit" style="color: var(--tasty-green);">$4,973.00</span>
-                </div>
-                <div class="modal-row">
-                    <span>Max Loss:</span>
-                    <span id="modal-max-loss" style="color: var(--tasty-red);">-$28.14</span>
-                </div>
-            </div>
-            <div class="modal-footer">
-                <button class="btn-modal-cancel" onclick="closeReviewModal()">Edit Order</button>
-                <button class="btn-modal-submit" onclick="executeTastyOrder()">Send Order</button>
-            </div>
+    <div class="account-strip">
+      <div class="stat-mini">
+        <span class="lbl">Valor Cuenta</span>
+        <span class="val" id="hdr-equity">$25,000.00</span>
+      </div>
+      <div class="stat-mini">
+        <span class="lbl">Cash Disponible</span>
+        <span class="val" id="hdr-cash">$25,000.00</span>
+      </div>
+      <div class="stat-mini">
+        <span class="lbl">P&amp;L Abierto</span>
+        <span class="val" id="hdr-open-pnl">$0.00</span>
+      </div>
+      <div class="stat-mini">
+        <span class="lbl">P&amp;L Realizado</span>
+        <span class="val" id="hdr-real-pnl">$0.00</span>
+      </div>
+      <button class="btn" onclick="refreshAll()">↻ Refrescar</button>
+    </div>
+  </header>
+
+  <div class="tabs-bar">
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="positions" onclick="switchTab('positions')">
+        Posiciones <span class="badge-count" id="cnt-pos">0</span>
+      </button>
+      <button class="tab-btn" data-tab="orders" onclick="switchTab('orders')">
+        Órdenes <span class="badge-count" id="cnt-ord">0</span>
+      </button>
+      <button class="tab-btn" data-tab="history" onclick="switchTab('history')">
+        Historial <span class="badge-count" id="cnt-hist">0</span>
+      </button>
+      <button class="tab-btn" data-tab="trade" onclick="switchTab('trade')">
+        Negociar (Opciones en Vivo)
+      </button>
+      <button class="tab-btn" data-tab="account" onclick="switchTab('account')">
+        Cuenta
+      </button>
+    </div>
+    <div style="font-size:11px; color:var(--muted);">Auto TP/SL y Vencimientos activos · Datos Alpaca</div>
+  </div>
+
+  <main>
+    <!-- POSICIONES -->
+    <section id="tab-positions" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
+            <div class="card-title">Posiciones Abiertas</div>
+            <div id="pos-summary" style="font-size:12px; color:var(--muted);"></div>
+          </div>
+          <button class="btn btn-primary" onclick="switchTab('trade')">+ Nueva Operación</button>
         </div>
-    </div>
-
-    <!-- MODAL DE AJUSTES Y BACKUP -->
-    <div id="settings-modal" class="modal-overlay">
-        <div class="tt-modal">
-            <div class="modal-header">
-                <span class="modal-title">Gestión de Cuenta &amp; Respaldo</span>
-                <button class="btn-icon-hdr" onclick="closeAccountSettingsModal()">✕</button>
-            </div>
-            <div class="modal-body">
-                <div class="modal-row">
-                    <span>Saldo Inicial Simulación:</span>
-                    <span>$100,000.00</span>
-                </div>
-                <div class="modal-row">
-                    <span>Efectivo Disponible:</span>
-                    <span id="set-cash-val">$100,000.00</span>
-                </div>
-                <div class="modal-row">
-                    <span>Colateral Retenido:</span>
-                    <span id="set-collat-val">$0.00</span>
-                </div>
-                <div style="margin-top: 16px; display: flex; flex-direction: column; gap: 8px;">
-                    <button class="btn-modal-cancel" style="text-align: left; background: #1c222e;" onclick="exportAccountBackup()">💾 Guardar Copia de Seguridad (.json)</button>
-                    <button class="btn-modal-cancel" style="text-align: left; background: #1c222e;" onclick="triggerImportBackup()">📂 Cargar Copia de Seguridad</button>
-                    <input type="file" id="import-file-input" style="display: none;" accept=".json" onchange="importAccountBackup(event)">
-                    <button class="btn-modal-cancel" style="text-align: left; background: #3b1919; color: #ff8585;" onclick="resetAccountData()">🔄 Resetear Cuenta a $100,000</button>
-                </div>
-            </div>
-            <div class="modal-footer">
-                <button class="btn-modal-cancel" onclick="closeAccountSettingsModal()">Cerrar</button>
-            </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Comprado en</th>
+                <th>Ítem</th>
+                <th>Cantidad</th>
+                <th>Precio de compra</th>
+                <th>Precio actual</th>
+                <th>Ganancia/Pérdida</th>
+                <th style="text-align:right;"></th>
+              </tr>
+            </thead>
+            <tbody id="positions-tbody"></tbody>
+          </table>
         </div>
+      </div>
+    </section>
+
+    <!-- ÓRDENES -->
+    <section id="tab-orders" class="tab-panel" style="display:none;">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Órdenes Pendientes (Take Profit / Stop Loss / Limit)</div>
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Creada</th>
+                <th>Tipo</th>
+                <th>Vigencia</th>
+                <th>Ítem</th>
+                <th>Cantidad</th>
+                <th>Precio Límite</th>
+                <th>Precio Actual</th>
+                <th style="text-align:right;">Acción</th>
+              </tr>
+            </thead>
+            <tbody id="orders-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- HISTORIAL -->
+    <section id="tab-history" class="tab-panel" style="display:none;">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Historial de Operaciones Cerradas</div>
+          <div id="hist-summary" style="font-size:12px; color:var(--muted);"></div>
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Entrada / Cierre</th>
+                <th>Ítem</th>
+                <th>Cantidad</th>
+                <th>Entrada</th>
+                <th>Salida</th>
+                <th>Ganancia/Pérdida</th>
+                <th>Motivo</th>
+              </tr>
+            </thead>
+            <tbody id="history-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- NEGOCIAR -->
+    <section id="tab-trade" class="tab-panel" style="display:none;">
+      <div class="ticker-groups" id="ticker-groups"></div>
+
+      <div class="chain-controls">
+        <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
+          <div>
+            <span style="font-size:18px; font-weight:800;" id="chain-sym">USO</span>
+            <span style="font-size:16px; font-weight:700; margin-left:8px;" id="chain-spot">$--</span>
+          </div>
+          <span style="font-size:12px; color:var(--muted);">Click en <b>Ask</b> para comprar · Zona <b>OTM</b> diferenciada (verde = 1%–2.5% OTM y Ask ≤ $0.75)</span>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <input id="custom-sym" type="text" placeholder="Otro ticker (ej. TSLA)" style="padding:6px 10px; border:1px solid #d1d5db; border-radius:8px; width:150px; font-size:12px;" />
+          <button class="btn" onclick="selectCustomTicker()">Buscar</button>
+        </div>
+      </div>
+
+      <div class="exp-pills" id="exp-pills"></div>
+
+      <div class="card">
+        <div style="overflow-x:auto;">
+          <table style="font-size:12px;">
+            <thead>
+              <tr>
+                <th colspan="6" style="text-align:center; background:#ecfdf5; color:#166534;">▲ CALLS (OTM debajo del precio actual ↓)</th>
+                <th style="text-align:center; background:#e5e7eb; color:#111827;">STRIKE ($)</th>
+                <th colspan="6" style="text-align:center; background:#fef2f2; color:#991b1b;">▼ PUTS (OTM encima del precio actual ↑)</th>
+              </tr>
+              <tr>
+                <th>Delta</th>
+                <th>Theta</th>
+                <th>IV</th>
+                <th>% OTM</th>
+                <th>Bid</th>
+                <th>Ask (Comprar)</th>
+                <th style="text-align:center;">Strike</th>
+                <th>Bid</th>
+                <th>Ask (Comprar)</th>
+                <th>% OTM</th>
+                <th>IV</th>
+                <th>Theta</th>
+                <th>Delta</th>
+              </tr>
+            </thead>
+            <tbody id="chain-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- CUENTA -->
+    <section id="tab-account" class="tab-panel" style="display:none;">
+      <div class="account-cards" id="account-cards"></div>
+      <div class="card" style="max-width:480px;">
+        <div class="card-header"><div class="card-title">Gestión de Capital Paper Money</div></div>
+        <div class="modal-body">
+          <div class="form-row">
+            <label>Saldo inicial para reiniciar cuenta ($ USD)</label>
+            <input id="reset-cash-input" type="number" value="25000" min="500" step="500" />
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button class="btn btn-sell" onclick="resetAccount()">Reiniciar Cuenta Completa</button>
+          </div>
+          <div style="font-size:11px; color:var(--muted);">Esto borra posiciones, órdenes e historial actual y deja el cash en el importe indicado.</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL COMPRA -->
+  <div id="buy-modal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-head">
+        <span id="buy-title">Comprar Opción</span>
+        <button class="btn btn-sm" onclick="closeModal('buy-modal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="buy-contract-info" style="font-size:12px; color:var(--muted); background:#f9fafb; padding:10px; border-radius:8px;"></div>
+        <div class="grid-2">
+          <div class="form-row">
+            <label>Tipo de Orden</label>
+            <select id="buy-type" onchange="toggleBuyLimit()">
+              <option value="MARKET">Mercado (Ask en vivo)</option>
+              <option value="LIMIT">Límite (esperar Ask)</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <label>Cantidad (Contratos)</label>
+            <input id="buy-qty" type="number" value="1" min="1" max="500" oninput="updateBuyCost()" />
+          </div>
+        </div>
+        <div id="buy-limit-row" class="grid-2" style="display:none;">
+          <div class="form-row">
+            <label>Precio Límite ($)</label>
+            <input id="buy-limit" type="number" step="0.01" min="0.01" oninput="updateBuyCost()" />
+          </div>
+          <div class="form-row">
+            <label>Vigencia</label>
+            <select id="buy-tif">
+              <option value="DAY">DAY (Solo hoy)</option>
+              <option value="GTC">GTC (Hasta cancelar)</option>
+            </select>
+          </div>
+        </div>
+        <div style="display:flex; justify-content:space-between; font-weight:700; padding-top:6px; border-top:1px solid var(--border);">
+          <span>Total estimado:</span>
+          <span id="buy-cost">$0.00</span>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn" onclick="closeModal('buy-modal')">Cancelar</button>
+        <button class="btn btn-primary" onclick="confirmBuy()">Comprar</button>
+      </div>
     </div>
+  </div>
 
-    <!-- TOAST -->
-    <div id="toast" class="toast">
-        <span id="toast-icon">ℹ️</span>
-        <span id="toast-msg">Mensaje</span>
+  <!-- MODAL VENTA (MERCADO O LIMIT / DOBLAR) -->
+  <div id="sell-modal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-head">
+        <span id="sell-title">Vender Opción</span>
+        <button class="btn btn-sm" onclick="closeModal('sell-modal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="sell-info" style="font-size:12px; color:var(--muted); background:#f9fafb; padding:10px; border-radius:8px;"></div>
+        <div class="grid-2">
+          <div class="form-row">
+            <label>Tipo de Orden</label>
+            <select id="sell-type" onchange="toggleSellLimit()">
+              <option value="MARKET">Mercado (Cerrar ya al Bid)</option>
+              <option value="LIMIT">Límite (Orden de venta)</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <label>Cantidad (Contratos)</label>
+            <input id="sell-qty" type="number" value="1" min="1" oninput="updateSellTotal()" />
+          </div>
+        </div>
+        <div id="sell-limit-row" class="grid-2" style="display:none;">
+          <div class="form-row">
+            <label>Precio Límite de Venta ($)</label>
+            <input id="sell-limit" type="number" step="0.01" min="0.01" placeholder="Ej. 1.40" oninput="updateSellTotal()" />
+          </div>
+          <div class="form-row">
+            <label>Vigencia</label>
+            <select id="sell-tif">
+              <option value="DAY">DAY (Solo hoy)</option>
+              <option value="GTC" selected>GTC (Hasta cancelar)</option>
+            </select>
+          </div>
+        </div>
+        <div style="display:flex; justify-content:space-between; font-weight:700; padding-top:6px; border-top:1px solid var(--border);">
+          <span>Importe estimado:</span>
+          <span id="sell-total">$0.00</span>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn" onclick="closeModal('sell-modal')">Cancelar</button>
+        <button class="btn btn-sell" onclick="confirmSell()">Confirmar Venta</button>
+      </div>
     </div>
+  </div>
 
-    <script>
-        // ESTADO GLOBAL DE LA CUENTA
-        const INITIAL_CASH = 100000.00;
-        const TASTY_COMMISSION = 1.00; // $1 por contrato para abrir, $0 para cerrar
+  <div id="toast" class="toast"></div>
 
-        let account = {
-            cash: INITIAL_CASH,
-            collateral: 0.00,
-            positions: [],
-            activity: []
-        };
+  <script>
+    let currentTab = 'positions';
+    let currentSymbol = 'USO';
+    let portfolioData = null;
+    let watchlistData = [];
+    let selectedContract = null;
+    let editingTargetPos = null;
 
-        // ESTADO DE MERCADO Y SELECCIÓN
-        let currentSymbol = "SLV";
-        let currentQuote = null;
-        let currentExpirations = [];
-        let selectedExpTs = null;
-        let chainCalls = [];
-        let chainPuts = [];
+    function showToast(msg, isErr = false) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.background = isErr ? '#991b1b' : '#111827';
+      el.style.display = 'block';
+      setTimeout(() => { el.style.display = 'none'; }, 3500);
+    }
 
-        // ALIASES Y LISTA COMPLETA DE ACTIVOS SOLICITADOS
-        const SYMBOL_ALIASES = {
-            'MODERNA': 'MRNA',
-            'SLVR': 'SLV',
-            'S&P500': 'SPY',
-            'S&P 500': 'SPY',
-            'SP500': 'SPY',
-            'BYD': 'BYDDY',
-            'SPACEX': 'SPY'
-        };
+    function fmtMoney(v) {
+      const n = Number(v || 0);
+      const sign = n < 0 ? '-' : '';
+      return sign + '$' + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
 
-        function normalizeSymbol(sym) {
-            if (!sym) return 'SLV';
-            const clean = sym.toUpperCase().trim();
-            return SYMBOL_ALIASES[clean] || clean;
+    function fmtDateShort(iso) {
+      if (!iso) return '-';
+      const d = new Date(iso);
+      return d.toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' });
+    }
+
+    function fmtExpHuman(expStr) {
+      if (!expStr) return '-';
+      const [y, m, d] = expStr.split('-');
+      const months = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+      return `${y} ${months[parseInt(m, 10) - 1]} ${d}`;
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      document.querySelectorAll('.tab-panel').forEach(p => p.style.display = 'none');
+      document.getElementById('tab-' + tab).style.display = 'block';
+      if (tab === 'trade') {
+        loadWatchlist().then(() => loadOptionChain(currentSymbol));
+      }
+    }
+
+    async function apiGet(url) {
+      const r = await fetch(url);
+      const data = await r.json();
+      if (!r.ok || data.error) throw new Error(data.error || 'Error de servidor');
+      return data;
+    }
+
+    async function apiPost(url, body) {
+      const r = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body || {})
+      });
+      const data = await r.json();
+      if (!r.ok || data.error) throw new Error(data.error || 'Error de servidor');
+      return data;
+    }
+
+    async function loadPortfolio() {
+      try {
+        portfolioData = await apiGet('/api/portfolio');
+        renderHeader();
+        renderPositions();
+        renderOrders();
+        renderHistory();
+        renderAccountTab();
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function renderHeader() {
+      const a = portfolioData.account;
+      document.getElementById('hdr-equity').textContent = fmtMoney(a.total_equity);
+      document.getElementById('hdr-cash').textContent = fmtMoney(a.cash);
+
+      const op = document.getElementById('hdr-open-pnl');
+      op.textContent = (a.open_pnl >= 0 ? '+' : '') + fmtMoney(a.open_pnl);
+      op.className = 'val ' + (a.open_pnl >= 0 ? 'pos' : 'neg');
+
+      const rp = document.getElementById('hdr-real-pnl');
+      rp.textContent = (a.realized_pnl >= 0 ? '+' : '') + fmtMoney(a.realized_pnl);
+      rp.className = 'val ' + (a.realized_pnl >= 0 ? 'pos' : 'neg');
+
+      document.getElementById('cnt-pos').textContent = portfolioData.positions.length;
+      document.getElementById('cnt-ord').textContent = portfolioData.orders.length;
+      document.getElementById('cnt-hist').textContent = portfolioData.history.length;
+
+      const dot = document.getElementById('mkt-dot');
+      dot.className = 'dot' + (portfolioData.market_open ? '' : ' closed');
+      document.getElementById('mkt-status').textContent =
+        `${portfolioData.market_open ? 'Mercado Abierto' : 'Mercado Cerrado'} · ${portfolioData.ny_time}`;
+    }
+
+    function renderPositions() {
+      const tbody = document.getElementById('positions-tbody');
+      const list = portfolioData.positions;
+      const totalInv = list.reduce((acc, p) => acc + Number(p.cost_basis || 0), 0);
+      const totalVal = list.reduce((acc, p) => acc + Number(p.market_value || 0), 0);
+      document.getElementById('pos-summary').innerHTML = list.length
+        ? `Invertido: <b>${fmtMoney(totalInv)}</b> · Valor actual: <b>${fmtMoney(totalVal)}</b>`
+        : '';
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="7" class="empty-box">No tienes posiciones abiertas. Ve a <b>Negociar</b> para comprar una opción con datos reales de Alpaca.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = list.map(p => {
+        const isPos = p.pnl_usd >= 0;
+        const cls = isPos ? 'pos' : 'neg';
+        const sign = isPos ? '+' : '';
+        const pendingSell = portfolioData.orders.filter(o => o.position_id === p.id && (o.order_kind === 'SELL_LIMIT' || o.order_kind === 'SELL_TP'));
+        const limitTag = pendingSell.length
+          ? `<div style="margin-top:3px;"><span class="pill pill-blue">Limit $${Number(pendingSell[0].limit_price).toFixed(2)} (${pendingSell[0].tif || 'GTC'})</span></div>`
+          : '';
+        return `
+          <tr>
+            <td style="color:var(--muted);">${fmtDateShort(p.bought_at)}</td>
+            <td>
+              <div class="item-cell">
+                <div class="ticker-circle ${p.opt_type.toLowerCase()}">${p.ticker}</div>
+                <div>
+                  <div class="item-title">${p.ticker} <span class="tag-opt">OPCIÓN</span></div>
+                  <div class="item-sub">${fmtExpHuman(p.expiration)} ${p.opt_type === 'CALL' ? 'Call' : 'Put'} ${Number(p.strike).toFixed(2)}</div>
+                </div>
+              </div>
+            </td>
+            <td><b>${p.qty}</b></td>
+            <td>
+              <b>$${Number(p.avg_price).toFixed(2)}</b>
+              <div style="font-size:11px; color:var(--muted);">Inv: <b>${fmtMoney(p.cost_basis)}</b></div>
+            </td>
+            <td>
+              <b>$${Number(p.current_price).toFixed(2)}</b>
+              <div style="font-size:11px; color:var(--muted);">Valor: <b>${fmtMoney(p.market_value)}</b> · Bid $${Number(p.bid).toFixed(2)}</div>
+              ${limitTag}
+            </td>
+            <td class="${cls}">
+              ${sign}${fmtMoney(p.pnl_usd)}
+              <span class="sub-pct">${sign}${Number(p.pnl_pct).toFixed(2)}%</span>
+            </td>
+            <td style="text-align:right; white-space:nowrap;">
+              <button class="btn btn-sell" onclick="openSellModal('${p.id}')">Vender</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderOrders() {
+      const tbody = document.getElementById('orders-tbody');
+      const list = portfolioData.orders;
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="8" class="empty-box">No hay órdenes pendientes activas.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = list.map(o => {
+        const badge = o.order_kind === 'BUY_LIMIT'
+          ? '<span class="pill pill-blue">COMPRA LIMIT</span>'
+          : (o.order_kind === 'SELL_LIMIT' || o.order_kind === 'SELL_TP'
+            ? '<span class="pill pill-green">VENTA LIMIT</span>'
+            : '<span class="pill pill-red">STOP LOSS</span>');
+        const tif = o.tif || 'GTC';
+        const tifBadge = `<span class="pill ${tif === 'DAY' ? 'pill-amber' : 'pill-blue'}">${tif}</span>`;
+        const ordTotal = Number(o.limit_price) * 100 * Number(o.qty);
+        return `
+          <tr>
+            <td style="color:var(--muted);">${fmtDateShort(o.created_at)}</td>
+            <td>${badge}</td>
+            <td>${tifBadge}</td>
+            <td><b>${o.ticker}</b> · ${fmtExpHuman(o.expiration)} ${o.opt_type} ${Number(o.strike).toFixed(2)}</td>
+            <td>${o.qty}</td>
+            <td>
+              <b>$${Number(o.limit_price).toFixed(2)}</b>
+              <div style="font-size:11px; color:var(--muted);">Importe: <b>${fmtMoney(ordTotal)}</b></div>
+            </td>
+            <td>$${Number(o.current_price || 0).toFixed(2)}</td>
+            <td style="text-align:right;">
+              <button class="btn btn-sell btn-sm" onclick="cancelOrder('${o.id}')">Cancelar</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderHistory() {
+      const tbody = document.getElementById('history-tbody');
+      const list = portfolioData.history;
+      const a = portfolioData.account;
+      const totalInvHist = list.reduce((acc, h) => acc + Number(h.entry_price) * 100 * Number(h.qty), 0);
+      const totalRetHist = list.reduce((acc, h) => acc + Number(h.exit_price) * 100 * Number(h.qty), 0);
+      const wins = list.filter(h => Number(h.pnl_usd) > 0).length;
+      const losses = list.length - wins;
+      document.getElementById('hist-summary').innerHTML =
+        `Ops: <b>${a.closed_count}</b> (${wins}G / ${losses}P · <b>${a.win_rate}%</b>) · Invertido: <b>${fmtMoney(totalInvHist)}</b> → Recuperado: <b>${fmtMoney(totalRetHist)}</b> · Neto: <b class="${a.realized_pnl >= 0 ? 'pos' : 'neg'}">${a.realized_pnl >= 0 ? '+' : ''}${fmtMoney(a.realized_pnl)}</b>`;
+
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="7" class="empty-box">Aún no hay operaciones cerradas en el historial.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = list.map(h => {
+        const isPos = h.pnl_usd >= 0;
+        const cls = isPos ? 'pos' : 'neg';
+        const sign = isPos ? '+' : '';
+        const invUsd = Number(h.entry_price) * 100 * Number(h.qty);
+        const exitUsd = Number(h.exit_price) * 100 * Number(h.qty);
+        return `
+          <tr>
+            <td style="font-size:12px; color:var(--muted);">${fmtDateShort(h.bought_at)} → ${fmtDateShort(h.closed_at)}</td>
+            <td><b>${h.ticker}</b> · ${fmtExpHuman(h.expiration)} ${h.opt_type} ${Number(h.strike).toFixed(2)}</td>
+            <td>${h.qty}</td>
+            <td>
+              <b>$${Number(h.entry_price).toFixed(2)}</b>
+              <div style="font-size:11px; color:var(--muted);">Inv: <b>${fmtMoney(invUsd)}</b></div>
+            </td>
+            <td>
+              <b>$${Number(h.exit_price).toFixed(2)}</b>
+              <div style="font-size:11px; color:var(--muted);">Cierre: <b>${fmtMoney(exitUsd)}</b></div>
+            </td>
+            <td class="${cls}">${sign}${fmtMoney(h.pnl_usd)} <span class="sub-pct">${sign}${Number(h.pnl_pct).toFixed(2)}%</span></td>
+            <td><span class="pill ${isPos ? 'pill-green' : 'pill-amber'}">${h.reason}</span></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderAccountTab() {
+      const a = portfolioData.account;
+      document.getElementById('account-cards').innerHTML = `
+        <div class="acc-card"><div class="lbl">Valor Total de la Cuenta</div><div class="val">${fmtMoney(a.total_equity)}</div></div>
+        <div class="acc-card"><div class="lbl">Cash Disponible</div><div class="val">${fmtMoney(a.cash)}</div></div>
+        <div class="acc-card"><div class="lbl">Invertido en Posiciones</div><div class="val">${fmtMoney(a.positions_value)}</div></div>
+        <div class="acc-card"><div class="lbl">Rentabilidad Total</div><div class="val ${a.total_pnl >= 0 ? 'pos' : 'neg'}">${a.total_pnl >= 0 ? '+' : ''}${fmtMoney(a.total_pnl)} (${a.total_pnl_pct}%)</div></div>
+      `;
+    }
+
+    async function loadWatchlist() {
+      try {
+        const data = await apiGet('/api/watchlist?extra=' + encodeURIComponent(currentSymbol));
+        watchlistData = data.tickers;
+        renderTickerGroups();
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function renderTickerGroups() {
+      const grial = watchlistData.filter(t => t.group === 'GrialTrading');
+      const gemini = watchlistData.filter(t => t.group === 'GeminiTradingBot');
+      const custom = watchlistData.filter(t => t.group === 'Personalizado');
+
+      const mkChips = (arr) => arr.map(t => {
+        const cls = t.change_pct >= 0 ? 'pos' : 'neg';
+        const sign = t.change_pct >= 0 ? '+' : '';
+        return `
+          <button class="t-chip ${t.symbol === currentSymbol ? 'active' : ''}" onclick="selectTicker('${t.symbol}')">
+            <span>${t.symbol}</span>
+            <span>$${Number(t.price).toFixed(2)}</span>
+            <span class="chg ${t.symbol === currentSymbol ? '' : cls}">${sign}${t.change_pct.toFixed(2)}%</span>
+          </button>
+        `;
+      }).join('');
+
+      let html = `
+        <div class="group-row"><span class="group-lbl">GrialTrading (7)</span>${mkChips(grial)}</div>
+        <div class="group-row"><span class="group-lbl">GeminiBot (7)</span>${mkChips(gemini)}</div>
+      `;
+      if (custom.length) {
+        html += `<div class="group-row"><span class="group-lbl">Otro</span>${mkChips(custom)}</div>`;
+      }
+      document.getElementById('ticker-groups').innerHTML = html;
+    }
+
+    function selectTicker(sym) {
+      currentSymbol = sym;
+      renderTickerGroups();
+      loadOptionChain(sym);
+    }
+
+    function selectCustomTicker() {
+      const v = document.getElementById('custom-sym').value.trim().toUpperCase();
+      if (!v) return;
+      currentSymbol = v;
+      loadWatchlist().then(() => loadOptionChain(v));
+    }
+
+    let currentExpiration = null;
+
+    async function loadOptionChain(sym, expiration = null) {
+      document.getElementById('chain-sym').textContent = sym;
+      document.getElementById('chain-tbody').innerHTML = '<tr><td colspan="13" class="empty-box">Cargando cadena real de Alpaca...</td></tr>';
+
+      try {
+        const url = `/api/options?symbol=${encodeURIComponent(sym)}` + (expiration ? `&expiration=${encodeURIComponent(expiration)}` : '');
+        const data = await apiGet(url);
+        currentExpiration = data.selected_expiration;
+        const spot = Number(data.spot);
+        document.getElementById('chain-spot').textContent = '$' + spot.toFixed(2);
+
+        const months = ['ENE','FEB','MAR','ABR','MAY','JUN','JUL','AGO','SEP','OCT','NOV','DIC'];
+        document.getElementById('exp-pills').innerHTML = data.expirations.map(e => {
+          const [y, m, d] = e.date.split('-');
+          const txt = `${parseInt(d, 10)} ${months[parseInt(m, 10) - 1]} (${e.dte} DTE)`;
+          return `<button class="exp-pill ${e.date === data.selected_expiration ? 'active' : ''}" onclick="loadOptionChain('${sym}', '${e.date}')">${txt}</button>`;
+        }).join('');
+
+        const callMap = {};
+        const putMap = {};
+        const strikeSet = new Set();
+        data.calls.forEach(c => { callMap[c.strike] = c; strikeSet.add(c.strike); });
+        data.puts.forEach(p => { putMap[p.strike] = p; strikeSet.add(p.strike); });
+        const strikes = Array.from(strikeSet).sort((a, b) => a - b);
+
+        if (!strikes.length) {
+          document.getElementById('chain-tbody').innerHTML = '<tr><td colspan="13" class="empty-box">Sin contratos disponibles.</td></tr>';
+          return;
         }
 
-        const WATCHLIST_SYMBOLS = [
-            { sym: 'NVDA', name: 'NVIDIA Corp', bid: 214.10, ask: 214.15 },
-            { sym: 'MSFT', name: 'Microsoft Corp', bid: 432.20, ask: 432.35 },
-            { sym: 'PLTR', name: 'Palantir Tech', bid: 44.15, ask: 44.20 },
-            { sym: 'AAPL', name: 'Apple Inc', bid: 235.40, ask: 235.45 },
-            { sym: 'MU', name: 'Micron Tech', bid: 112.50, ask: 112.60 },
-            { sym: 'AVGO', name: 'Broadcom Inc', bid: 184.20, ask: 184.40 },
-            { sym: 'GOOGL', name: 'Alphabet Inc', bid: 178.60, ask: 178.70 },
-            { sym: 'AMZN', name: 'Amazon.com', bid: 188.30, ask: 188.40 },
-            { sym: 'TSLA', name: 'Tesla Inc', bid: 354.70, ask: 354.80 },
-            { sym: 'META', name: 'Meta Platforms', bid: 595.10, ask: 595.30 },
-            { sym: 'BAC', name: 'Bank of America', bid: 42.10, ask: 42.15 },
-            { sym: 'NFLX', name: 'Netflix Inc', bid: 712.40, ask: 712.70 },
-            { sym: 'DIS', name: 'Walt Disney', bid: 96.30, ask: 96.40 },
-            { sym: 'AMD', name: 'Adv Micro Devices', bid: 156.80, ask: 156.90 },
-            { sym: 'DELL', name: 'Dell Tech', bid: 125.10, ask: 125.25 },
-            { sym: 'MRNA', name: 'Moderna (MODERNA)', bid: 54.30, ask: 54.45 },
-            { sym: 'XOM', name: 'Exxon Mobil', bid: 124.50, ask: 124.60 },
-            { sym: 'CVX', name: 'Chevron Corp', bid: 153.20, ask: 153.35 },
-            { sym: 'SPY', name: 'SPDR S&P 500 (S&P500)', bid: 585.40, ask: 585.50 },
-            { sym: 'QQQ', name: 'Invesco QQQ Trust', bid: 495.20, ask: 495.30 },
-            { sym: 'DIA', name: 'SPDR Dow Jones ETF', bid: 432.10, ask: 432.25 },
-            { sym: 'GLD', name: 'SPDR Gold Shares', bid: 248.60, ask: 248.70 },
-            { sym: 'SLV', name: 'iShares Silver (SLVR)', bid: 52.03, ask: 52.04 },
-            { sym: 'BYDDY', name: 'BYD Co Ltd (BYD)', bid: 72.10, ask: 72.25 },
-            { sym: 'CMG', name: 'Chipotle Mexican Grill', bid: 58.40, ask: 58.55 }
-        ];
+        let html = '';
+        let dividerInserted = false;
 
-        function renderWatchlist() {
-            const tbody = document.getElementById('watchlist-tbody');
-            if (!tbody) return;
-            tbody.innerHTML = '';
-            WATCHLIST_SYMBOLS.forEach(item => {
-                const tr = document.createElement('tr');
-                const isAct = item.sym === currentSymbol;
-                tr.className = `wl-row ${isAct ? 'active' : ''}`;
-                tr.onclick = () => loadSymbol(item.sym);
-                tr.innerHTML = `
-                    <td class="wl-sym" title="${item.name}">${item.sym}</td>
-                    <td class="wl-bid">${item.bid.toFixed(2)}</td>
-                    <td class="wl-ask">${item.ask.toFixed(2)}</td>
-                `;
-                tbody.appendChild(tr);
-            });
-        }
+        strikes.forEach(st => {
+          if (!dividerInserted && st > spot) {
+            dividerInserted = true;
+            html += `<tr class="spot-divider"><td colspan="13">━━━ PRECIO ACTUAL ${sym}: $${spot.toFixed(2)} (Arriba: PUTS OTM · Abajo: CALLS OTM) ━━━</td></tr>`;
+          }
+          const c = callMap[st];
+          const p = putMap[st];
 
-        // ESTRATEGIA Y ORDEN TASTYTRADE EN CURSO
-        let orderLeg = {
-            action: 'BTO', // 'BTO' o 'STO'
-            type: 'PUT',   // 'CALL' o 'PUT'
-            strike: 50.0,
-            expTs: null,
-            dte: 2,
-            qty: 1,
-            bid: 0.24,
-            ask: 0.27,
-            mid: 0.255,
-            limitPrice: 0.27,
-            delta: -0.15,
-            theta: -10.299
-        };
+          const callIsOtm = st > spot;
+          const putIsOtm = st < spot;
+          const callIdeal = c && callIsOtm && c.otm_pct >= 1.0 && c.otm_pct <= 2.55 && c.eff_ask > 0 && c.eff_ask <= 0.75;
+          const putIdeal = p && putIsOtm && p.otm_pct >= 1.0 && p.otm_pct <= 2.55 && p.eff_ask > 0 && p.eff_ask <= 0.75;
 
-        // INICIALIZACIÓN
-        window.addEventListener('DOMContentLoaded', () => {
-            loadLocalStorage();
-            updateLiveClock();
-            setInterval(updateLiveClock, 1000);
-            renderWatchlist();
-            loadSymbol('SLV');
-            updateAccountDisplay();
+          const cCls = callIdeal ? 'ideal-otm-cell' : (callIsOtm ? 'otm-cell' : 'itm-cell');
+          const pCls = putIdeal ? 'ideal-otm-cell' : (putIsOtm ? 'otm-cell' : 'itm-cell');
+
+          const cHtml = c ? `
+            <td class="${cCls}">${Number(c.delta).toFixed(2)}</td>
+            <td class="${cCls}">${Number(c.theta).toFixed(2)}</td>
+            <td class="${cCls}">${Number(c.iv).toFixed(0)}%</td>
+            <td class="${cCls}">${callIsOtm ? `<span class="otm-badge">OTM +${Number(c.otm_pct).toFixed(1)}%</span>` : `<span class="itm-badge">ITM</span>`}</td>
+            <td class="${cCls}">$${Number(c.eff_bid).toFixed(2)}</td>
+            <td class="${cCls}"><button class="ask-btn" onclick='openBuyModal(${JSON.stringify(c)})'>$${Number(c.eff_ask).toFixed(2)}</button></td>
+          ` : `<td class="${cCls}" colspan="6" style="text-align:center;color:#9ca3af;">—</td>`;
+
+          const pHtml = p ? `
+            <td class="${pCls}">$${Number(p.eff_bid).toFixed(2)}</td>
+            <td class="${pCls}"><button class="ask-btn" onclick='openBuyModal(${JSON.stringify(p)})'>$${Number(p.eff_ask).toFixed(2)}</button></td>
+            <td class="${pCls}">${putIsOtm ? `<span class="otm-badge">OTM -${Number(p.otm_pct).toFixed(1)}%</span>` : `<span class="itm-badge">ITM</span>`}</td>
+            <td class="${pCls}">${Number(p.iv).toFixed(0)}%</td>
+            <td class="${pCls}">${Number(p.theta).toFixed(2)}</td>
+            <td class="${pCls}">${Number(p.delta).toFixed(2)}</td>
+          ` : `<td class="${pCls}" colspan="6" style="text-align:center;color:#9ca3af;">—</td>`;
+
+          html += `<tr>${cHtml}<td class="strike-col">$${Number(st).toFixed(2)}</td>${pHtml}</tr>`;
         });
 
-        // RELOJ Y ESTADO DE MERCADO
-        function updateLiveClock() {
-            const now = new Date();
-            const dateStr = now.toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' });
-            const timeStr = now.toLocaleTimeString('es-ES');
-            document.getElementById('live-clock').innerText = `${dateStr} ${timeStr} CEST`;
+        if (!dividerInserted) {
+          html += `<tr class="spot-divider"><td colspan="13">━━━ PRECIO ACTUAL ${sym}: $${spot.toFixed(2)} ━━━</td></tr>`;
         }
 
-        // CARGAR SÍMBOLO Y VENCIMIENTO SELECCIONADO
-        async function loadSymbol(symbol, expDate = null) {
-            currentSymbol = normalizeSymbol(symbol || 'SLV');
-            document.getElementById('symbol-search-input').value = currentSymbol;
-            document.getElementById('q-sym-badge').innerText = currentSymbol;
-            
-            renderWatchlist();
-
-            showToast(`Cargando cadena de ${currentSymbol}...`, '⏳');
-
-            try {
-                let url = `/api/options?symbol=${currentSymbol}`;
-                if (expDate) {
-                    url += `&date=${expDate}`;
-                }
-                const resp = await fetch(url);
-                if (!resp.ok) throw new Error('Error al consultar mercado');
-                const data = await resp.json();
-
-                currentQuote = data.quote;
-                currentExpirations = data.expirations || [];
-                selectedExpTs = data.selectedExpiration;
-                chainCalls = data.calls || [];
-                chainPuts = data.puts || [];
-
-                orderLeg.expTs = selectedExpTs;
-                orderLeg.dte = Math.round(data.dte || 2);
-
-                renderQuoteBar();
-                renderExpirationBanner(data.dte);
-                renderChainTable();
-                renderExpirationsDropdown();
-
-                // Auto-seleccionar primer strike representativo si no hay orden
-                if (chainPuts.length > 0) {
-                    const spot = currentQuote.price;
-                    const otmPut = chainPuts.find(p => p.strike <= spot) || chainPuts[0];
-                    selectLeg(otmPut.strike, 'PUT', 'ASK');
-                }
-
-                showToast(`Datos actualizados para ${currentSymbol} (${orderLeg.dte}d)`, '✅');
-            } catch (err) {
-                console.warn("Fallo cargando API:", err);
-                fallbackLocalData(currentSymbol);
-            }
-        }
-
-        function refreshMarketData() {
-            loadSymbol(currentSymbol);
-        }
-
-        // RENDERIZAR BARRA DE COTIZACIÓN
-        function renderQuoteBar() {
-            if (!currentQuote) return;
-            document.getElementById('q-company').innerText = currentQuote.name || currentSymbol;
-            document.getElementById('q-last').innerText = currentQuote.price.toFixed(2);
-            
-            const chgEl = document.getElementById('q-chg');
-            const chgPctEl = document.getElementById('q-chg-pct');
-            const sign = currentQuote.change >= 0 ? '+' : '';
-            chgEl.innerText = `${sign}${currentQuote.change.toFixed(2)}`;
-            chgPctEl.innerText = `${sign}${currentQuote.changePercent.toFixed(2)}%`;
-            
-            const color = currentQuote.change >= 0 ? 'var(--tasty-green)' : 'var(--tasty-red)';
-            chgEl.style.color = currentQuote.change === 0 ? 'var(--text-muted)' : color;
-            chgPctEl.style.color = currentQuote.change === 0 ? 'var(--text-muted)' : color;
-
-            const bidVal = (currentQuote.bid || currentQuote.price).toFixed(2);
-            const askVal = (currentQuote.ask || currentQuote.price).toFixed(2);
-            document.getElementById('q-bid').innerText = bidVal;
-            document.getElementById('q-ask').innerText = askVal;
-            document.getElementById('q-vol').innerText = formatVolume(currentQuote.volume);
-
-            const isRegular = currentQuote.marketState === 'REGULAR';
-            const dot = document.getElementById('market-status-dot');
-            dot.className = `market-dot ${isRegular ? '' : 'closed'}`;
-        }
-
-        function formatVolume(v) {
-            if (!v) return '318K';
-            if (v >= 1000000) return (v / 1000000).toFixed(1) + 'M';
-            if (v >= 1000) return (v / 1000).toFixed(0) + 'K';
-            return v.toString();
-        }
-
-        // RENDERIZAR BANNER DE VENCIMIENTO
-        function renderExpirationBanner(dte) {
-            if (!selectedExpTs) return;
-            const expDate = new Date(selectedExpTs * 1000);
-            const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-            const formatted = `${months[expDate.getUTCMonth()]} ${expDate.getUTCDate()}, ${expDate.getUTCFullYear()}`;
-            const dteVal = Math.round(dte !== undefined ? dte : Math.max(0, (selectedExpTs - Math.floor(Date.now()/1000)) / 86400));
-
-            document.getElementById('exp-date-title').innerText = formatted;
-            document.getElementById('exp-dte-title').innerText = `${dteVal}d`;
-
-            const dockExp = document.getElementById('dock-leg-exp');
-            const dockDte = document.getElementById('dock-leg-dte');
-            if (dockExp) dockExp.innerText = `${months[expDate.getUTCMonth()]} ${expDate.getUTCDate()}`;
-            if (dockDte) dockDte.innerText = `${dteVal}d`;
-            
-            // IVX estimado
-            const avgIv = chainCalls.length ? (chainCalls[Math.floor(chainCalls.length/2)].iv || 33.3) : 33.3;
-            document.getElementById('exp-ivx-title').innerText = `IVX: ${avgIv.toFixed(1)}% (±${(avgIv*0.037).toFixed(2)})`;
-        }
-
-        // DESPLEGABLE Y SELECTOR DE VENCIMIENTOS REALES (DTE)
-        function toggleExpirationsDropdown() {
-            const panel = document.getElementById('expirations-dropdown-panel');
-            if (!panel) return;
-            const isOpen = panel.style.display !== 'none';
-            panel.style.display = isOpen ? 'none' : 'flex';
-            const arrow = document.getElementById('exp-arrow-icon');
-            if (arrow) arrow.style.transform = isOpen ? 'rotate(0deg)' : 'rotate(180deg)';
-            if (!isOpen) {
-                renderExpirationsDropdown();
-            }
-        }
-
-        function renderExpirationsDropdown() {
-            const listEl = document.getElementById('expirations-chips-list');
-            if (!listEl) return;
-            listEl.innerHTML = '';
-
-            if (!currentExpirations || currentExpirations.length === 0) {
-                listEl.innerHTML = '<span style="font-size: 11px; color: var(--text-muted); padding: 4px;">No hay vencimientos de mercado disponibles</span>';
-                return;
-            }
-
-            const nowSec = Math.floor(Date.now() / 1000);
-            const months = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
-
-            currentExpirations.forEach(ts => {
-                const date = new Date(ts * 1000);
-                const dte = Math.max(0, Math.round((ts - nowSec) / 86400));
-                const day = date.getUTCDate();
-                const mon = months[date.getUTCMonth()];
-                const yr = date.getUTCFullYear().toString().slice(-2);
-                const isSelected = selectedExpTs === ts;
-
-                const chip = document.createElement('button');
-                chip.className = `btn-strat-mode ${isSelected ? 'active-long' : ''}`;
-                chip.style.cssText = `padding: 4px 10px; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; border: 1px solid ${isSelected ? 'var(--tasty-salmon)' : '#274465'}; background: ${isSelected ? 'rgba(238, 107, 78, 0.25)' : '#10233b'}; cursor: pointer;`;
-                chip.innerHTML = `<span>${day} ${mon} '${yr}</span><span style="background: ${isSelected ? 'var(--tasty-salmon)' : '#1d3b5e'}; color: #fff; padding: 1px 5px; border-radius: 3px; font-size: 10px;">${dte}d</span>`;
-                chip.onclick = (e) => {
-                    e.stopPropagation();
-                    loadSymbol(currentSymbol, ts);
-                    toggleExpirationsDropdown();
-                };
-                listEl.appendChild(chip);
-            });
-        }
-
-        // RENDERIZAR TABLA DE CADENA CON LÍNEAS SD, PRECIO Y BARRAS ITM
-        function renderChainTable() {
-            const tbody = document.getElementById('chain-tbody');
-            tbody.innerHTML = '';
-
-            if (!chainCalls.length && !chainPuts.length) {
-                tbody.innerHTML = '<tr><td colspan="13" style="padding: 40px; color: var(--text-muted);">Cargando strikes de opciones...</td></tr>';
-                return;
-            }
-
-            const spot = currentQuote ? currentQuote.price : 51.51;
-            const dte = orderLeg.dte || 2;
-            const avgIv = (chainCalls.length ? (chainCalls[Math.floor(chainCalls.length/2)].iv || 33.3) : 33.3) / 100.0;
-            
-            // Cálculo de Desviación Estándar 1 SD y 2 SD
-            const oneSdMove = spot * avgIv * Math.sqrt(Math.max(0.5, dte) / 365.0);
-            const high1Sd = spot + oneSdMove;
-            const low1Sd = spot - oneSdMove;
-            const high2Sd = spot + (2 * oneSdMove);
-            const low2Sd = spot - (2 * oneSdMove);
-
-            // Mapeo por strikes
-            const strikeMap = {};
-            chainCalls.forEach(c => { strikeMap[c.strike] = strikeMap[c.strike] || {}; strikeMap[c.strike].call = c; });
-            chainPuts.forEach(p => { strikeMap[p.strike] = strikeMap[p.strike] || {}; strikeMap[p.strike].put = p; });
-
-            const sortedStrikes = Object.keys(strikeMap).map(Number).sort((a,b) => a - b);
-            
-            // Filtro de cantidad de strikes
-            const filterVal = document.getElementById('strikes-count-select').value;
-            let strikesToShow = sortedStrikes;
-            if (filterVal !== 'ALL') {
-                const count = parseInt(filterVal) || 14;
-                const closestIdx = sortedStrikes.reduce((prev, curr, idx) => 
-                    Math.abs(curr - spot) < Math.abs(sortedStrikes[prev] - spot) ? idx : prev, 0);
-                const half = Math.floor(count / 2);
-                const start = Math.max(0, closestIdx - half);
-                const end = Math.min(sortedStrikes.length, start + count);
-                strikesToShow = sortedStrikes.slice(start, end);
-            }
-
-            let insertedSpotLine = false;
-
-            strikesToShow.forEach((strike, idx) => {
-                const c = strikeMap[strike].call || {};
-                const p = strikeMap[strike].put || {};
-
-                const isCallITM = spot >= strike;
-                const isPutITM = spot <= strike;
-
-                // Línea de Spot Price entre strikes si corresponde (6 + 1 + 6 = 13 columnas)
-                if (!insertedSpotLine && spot < strike && idx > 0) {
-                    insertedSpotLine = true;
-                    const spotTr = document.createElement('tr');
-                    spotTr.className = 'spot-price-line';
-                    spotTr.innerHTML = `
-                        <td colspan="6" style="text-align: right; font-weight: 800; color: var(--yellow-spot); padding: 2px 8px;">
-                            ${spot.toFixed(2)}
-                        </td>
-                        <td class="cell-strike" style="background: rgba(240, 185, 11, 0.2); color: #fff;">
-                            <span class="spot-arrow-badge">v ITM</span>
-                        </td>
-                        <td colspan="6" style="text-align: left; font-weight: 800; color: var(--yellow-spot); padding: 2px 8px;">
-                            ${spot.toFixed(2)}
-                        </td>
-                    `;
-                    tbody.appendChild(spotTr);
-                }
-
-                // Determinar si lleva etiqueta de Standard Deviation
-                let sdLabel = '';
-                if (Math.abs(strike - low2Sd) <= (sortedStrikes[1] - sortedStrikes[0]) * 0.6) sdLabel = '-2 SD';
-                else if (Math.abs(strike - low1Sd) <= (sortedStrikes[1] - sortedStrikes[0]) * 0.6) sdLabel = '-1 SD';
-                else if (Math.abs(strike - high1Sd) <= (sortedStrikes[1] - sortedStrikes[0]) * 0.6) sdLabel = '1 SD';
-                else if (Math.abs(strike - high2Sd) <= (sortedStrikes[1] - sortedStrikes[0]) * 0.6) sdLabel = '2 SD';
-
-                const isSelected = orderLeg.strike === strike;
-                const tr = document.createElement('tr');
-                tr.className = `chain-row ${isSelected ? 'selected-strike-row' : ''}`;
-
-                // Precios y cotizaciones garantizadas (nunca 0.00)
-                let cPriceVal = (c.lastPrice !== undefined && c.lastPrice !== null && c.lastPrice > 0) ? c.lastPrice : 0;
-                let cBidVal = (c.bid !== undefined && c.bid !== null && c.bid > 0) ? c.bid : 0;
-                let cAskVal = (c.ask !== undefined && c.ask !== null && c.ask > 0) ? c.ask : 0;
-
-                if (!cPriceVal && (cBidVal || cAskVal)) cPriceVal = (cBidVal + cAskVal) / 2;
-                if (!cPriceVal) {
-                    const intrinsic = Math.max(0, spot - strike);
-                    cPriceVal = Math.max(0.05, intrinsic + (spot * 0.015));
-                }
-                if (!cBidVal) cBidVal = Math.max(0.01, cPriceVal - Math.max(0.02, cPriceVal * 0.04) / 2);
-                if (!cAskVal) cAskVal = Math.max(0.02, cPriceVal + Math.max(0.02, cPriceVal * 0.04) / 2);
-
-                let pPriceVal = (p.lastPrice !== undefined && p.lastPrice !== null && p.lastPrice > 0) ? p.lastPrice : 0;
-                let pBidVal = (p.bid !== undefined && p.bid !== null && p.bid > 0) ? p.bid : 0;
-                let pAskVal = (p.ask !== undefined && p.ask !== null && p.ask > 0) ? p.ask : 0;
-
-                if (!pPriceVal && (pBidVal || pAskVal)) pPriceVal = (pBidVal + pAskVal) / 2;
-                if (!pPriceVal) {
-                    const intrinsic = Math.max(0, strike - spot);
-                    pPriceVal = Math.max(0.05, intrinsic + (spot * 0.015));
-                }
-                if (!pBidVal) pBidVal = Math.max(0.01, pPriceVal - Math.max(0.02, pPriceVal * 0.04) / 2);
-                if (!pAskVal) pAskVal = Math.max(0.02, pPriceVal + Math.max(0.02, pPriceVal * 0.04) / 2);
-
-                const cTheta = c.theta ? c.theta.toFixed(3) : '-0.025';
-                const cDelta = c.delta ? c.delta.toFixed(2) : (spot >= strike ? '0.65' : '0.35');
-                const cPrice = cPriceVal.toFixed(2);
-                const cBid = cBidVal.toFixed(2);
-                const cAsk = cAskVal.toFixed(2);
-
-                const pBid = pBidVal.toFixed(2);
-                const pAsk = pAskVal.toFixed(2);
-                const pPrice = pPriceVal.toFixed(2);
-                const pDelta = p.delta ? p.delta.toFixed(2) : (spot <= strike ? '-0.65' : '-0.35');
-                const pTheta = p.theta ? p.theta.toFixed(3) : '-0.025';
-
-                // Si esta pierna está seleccionada, mostrar la píldora BTO/STO
-                let legBadgeHtml = '';
-                if (isSelected) {
-                    const badgeClass = orderLeg.action === 'BTO' ? 'bto' : 'sto';
-                    legBadgeHtml = `<span class="leg-badge ${badgeClass}">${orderLeg.action} ${orderLeg.qty}</span>`;
-                }
-
-                tr.innerHTML = `
-                    <td class="sd-cell">${sdLabel ? `<span class="sd-badge">${sdLabel}</span>` : ''}</td>
-                    <td class="${isCallITM ? 'call-itm-area' : ''}" style="color: var(--text-muted);">${cTheta}</td>
-                    <td class="${isCallITM ? 'call-itm-area' : ''}" style="color: #fff; font-weight: 700;">${cDelta}</td>
-                    <td class="${isCallITM ? 'call-itm-area' : ''}" style="color: #bad5ec; font-weight: 700;">$${cPrice}</td>
-                    <td class="${isCallITM ? 'call-itm-area' : ''}">
-                        <span class="btn-quote bid-side" onclick="selectLeg(${strike}, 'CALL', 'BID')">${cBid}</span>
-                    </td>
-                    <td class="${isCallITM ? 'call-itm-area' : ''}">
-                        <span class="btn-quote ask-side" onclick="selectLeg(${strike}, 'CALL', 'ASK')">${cAsk}</span>
-                    </td>
-
-                    <!-- STRIKE CENTRADO CON BARRAS ITM -->
-                    <td class="cell-strike">
-                        ${isCallITM ? '<div class="itm-bar-call"></div>' : ''}
-                        ${strike.toFixed(strike % 1 === 0 ? 0 : 1)}
-                        ${isPutITM ? '<div class="itm-bar-put"></div>' : ''}
-                    </td>
-
-                    <td class="${isPutITM ? 'put-itm-area' : ''}">
-                        <span class="btn-quote bid-side" onclick="selectLeg(${strike}, 'PUT', 'BID')">${pBid}</span>
-                    </td>
-                    <td class="${isPutITM ? 'put-itm-area' : ''}">
-                        <span class="btn-quote ask-side" onclick="selectLeg(${strike}, 'PUT', 'ASK')">${pAsk}</span>
-                    </td>
-                    <td class="${isPutITM ? 'put-itm-area' : ''}" style="color: #bad5ec; font-weight: 700;">$${pPrice}</td>
-                    <td class="${isPutITM ? 'put-itm-area' : ''}" style="color: #fff; font-weight: 700;">${pDelta}</td>
-                    <td class="${isPutITM ? 'put-itm-area' : ''}" style="color: var(--text-muted);">${pTheta}</td>
-                    <td style="text-align: left;">${legBadgeHtml}</td>
-                `;
-
-                tbody.appendChild(tr);
-            });
-        }
-
-        // SELECCIÓN DE PIERNA AL HACER CLIC EN BID O ASK
-        function selectLeg(strike, type, side) {
-            const list = type === 'CALL' ? chainCalls : chainPuts;
-            const opt = list.find(x => Math.abs(x.strike - strike) < 0.001) || {};
-
-            let bid = opt.bid;
-            let ask = opt.ask;
-            let price = opt.lastPrice;
-
-            if (!bid || bid <= 0) {
-                const est = price || (Math.max(0.05, Math.abs(currentQuote ? currentQuote.price - strike : 0) * 0.1));
-                bid = Math.max(0.01, Number((est - 0.02).toFixed(2)));
-                ask = Math.max(0.02, Number((est + 0.02).toFixed(2)));
-            }
-            if (!ask || ask <= 0) {
-                ask = Number((bid + 0.04).toFixed(2));
-            }
-            const mid = Number(((bid + ask) / 2.0).toFixed(2));
-
-            // Si clic en Ask -> BUY TO OPEN (BTO) al Ask
-            // Si clic en Bid -> SELL TO OPEN (STO) al Bid
-            const action = side === 'ASK' ? 'BTO' : 'STO';
-            const limitPrice = side === 'ASK' ? ask : bid;
-
-            orderLeg = {
-                action: action,
-                type: type,
-                strike: strike,
-                expTs: selectedExpTs,
-                dte: orderLeg.dte || 2,
-                qty: 1,
-                bid: bid,
-                ask: ask,
-                mid: mid,
-                limitPrice: limitPrice,
-                delta: opt.delta || (type === 'CALL' ? 0.5 : -0.5),
-                theta: opt.theta || -10.0
-            };
-
-            updateOrderDockUI();
-            renderChainTable();
-        }
-
-        function quickSelectSide(side) {
-            if (chainPuts.length > 0) {
-                const strike = orderLeg.strike || chainPuts[0].strike;
-                selectLeg(strike, orderLeg.type || 'PUT', side);
-            }
-        }
-
-        // ACTUALIZAR INTERFAZ DEL ORDER DOCK
-        function updateOrderDockUI() {
-            document.getElementById('dock-trade-title').innerText = `New Trade ${currentSymbol}`;
-            document.getElementById('dock-leg-strike').innerText = orderLeg.strike;
-            document.getElementById('dock-leg-type').innerText = orderLeg.type === 'CALL' ? 'C' : 'P';
-            
-            const badge = document.getElementById('dock-leg-badge');
-            badge.innerText = orderLeg.action;
-            badge.className = `leg-pill-action ${orderLeg.action === 'BTO' ? 'buy' : 'sell'}`;
-
-            document.getElementById('dock-leg-price').innerText = orderLeg.limitPrice.toFixed(2);
-            document.getElementById('dock-limit-price-input').value = orderLeg.limitPrice.toFixed(2);
-
-            // Métricas Tastytrade
-            const isLong = orderLeg.action === 'BTO';
-            const mult = isLong ? 1 : -1;
-            const contracts = orderLeg.qty;
-            const premiumTotal = orderLeg.limitPrice * 100 * contracts;
-
-            // POP (Probability of Profit)
-            const pop = isLong ? 
-                Math.max(5, Math.round((1 - Math.abs(orderLeg.delta)) * 0.35)) : 
-                Math.min(95, Math.round((1 - Math.abs(orderLeg.delta)) * 100));
-            document.getElementById('dock-pop').innerText = `${pop}%`;
-
-            // EXT (Extrinsic value)
-            document.getElementById('dock-ext').innerText = `-${Math.round(premiumTotal)}`;
-
-            // P50
-            const p50 = isLong ? 27 : 68;
-            document.getElementById('dock-p50').innerText = `${p50}%`;
-
-            // Delta y Theta
-            const posDelta = (orderLeg.delta * 100 * contracts * mult).toFixed(2);
-            const posTheta = (orderLeg.theta * contracts * mult).toFixed(3);
-            document.getElementById('dock-delta').innerText = posDelta;
-            document.getElementById('dock-theta').innerText = posTheta;
-
-            // Max Profit & Max Loss
-            let maxProfitStr = '';
-            let maxLossStr = '';
-            if (isLong) {
-                if (orderLeg.type === 'CALL') {
-                    maxProfitStr = 'Infinity';
-                    maxLossStr = `-$${premiumTotal.toFixed(2)}`;
-                } else {
-                    const maxP = ((orderLeg.strike - orderLeg.limitPrice) * 100 * contracts).toFixed(2);
-                    maxProfitStr = `$${Number(maxP).toLocaleString()}`;
-                    maxLossStr = `-$${premiumTotal.toFixed(2)}`;
-                }
-            } else {
-                maxProfitStr = `+$${premiumTotal.toFixed(2)}`;
-                const maxL = ((orderLeg.strike - orderLeg.limitPrice) * 100 * contracts).toFixed(2);
-                maxLossStr = `-$${Number(maxL).toLocaleString()}`;
-            }
-            document.getElementById('dock-max-profit').innerText = maxProfitStr;
-            document.getElementById('dock-max-loss').innerText = maxLossStr;
-
-            // BP Effect
-            const bpEff = isLong ? premiumTotal : (orderLeg.strike * 100 * contracts);
-            document.getElementById('dock-bp-eff').innerText = `${bpEff.toFixed(2)} db`;
-
-            // Slider Labels
-            document.getElementById('slider-bid-label').innerText = `BID (OPP) ${orderLeg.bid.toFixed(2)} db`;
-            document.getElementById('slider-mid-label').innerText = `MID ${orderLeg.mid.toFixed(2)} db`;
-            document.getElementById('slider-ask-label').innerText = `ASK (NAT) ${orderLeg.ask.toFixed(2)} db`;
-
-            // Posición Slider
-            const range = Math.max(0.01, orderLeg.ask - orderLeg.bid);
-            const pct = Math.min(100, Math.max(0, ((orderLeg.limitPrice - orderLeg.bid) / range) * 100));
-            document.getElementById('slider-fill-bar').style.width = `${pct}%`;
-            document.getElementById('slider-thumb-btn').style.left = `${pct}%`;
-        }
-
-        // CONTROLES DE PRECIO LÍMITE
-        function stepLimitPrice(delta) {
-            orderLeg.limitPrice = Math.max(0.01, Number((orderLeg.limitPrice + delta).toFixed(2)));
-            updateOrderDockUI();
-        }
-
-        function updateLimitPriceFromInput(val) {
-            const p = parseFloat(val);
-            if (!isNaN(p) && p > 0) {
-                orderLeg.limitPrice = p;
-                updateOrderDockUI();
-            }
-        }
-
-        function clearTradeOrder() {
-            orderLeg = {
-                action: 'BTO',
-                type: 'PUT',
-                strike: 50.0,
-                expTs: selectedExpTs,
-                dte: 2,
-                qty: 1,
-                bid: 0.24,
-                ask: 0.27,
-                mid: 0.255,
-                limitPrice: 0.27,
-                delta: -0.15,
-                theta: -10.299
-            };
-            updateOrderDockUI();
-            renderChainTable();
-            showToast("Orden limpiada", "🗑️");
-        }
-
-        function toggleShortLong() {
-            orderLeg.action = orderLeg.action === 'BTO' ? 'STO' : 'BTO';
-            const btn = document.getElementById('btn-strat-side');
-            btn.innerText = orderLeg.action === 'BTO' ? 'Long' : 'Short';
-            btn.className = `btn-strat-mode ${orderLeg.action === 'BTO' ? 'active-long' : 'active-short'}`;
-            orderLeg.limitPrice = orderLeg.action === 'BTO' ? orderLeg.ask : orderLeg.bid;
-            updateOrderDockUI();
-            renderChainTable();
-        }
-
-        function toggleCallPut() {
-            orderLeg.type = orderLeg.type === 'PUT' ? 'CALL' : 'PUT';
-            document.getElementById('btn-strat-cp').innerText = orderLeg.type === 'PUT' ? 'Put' : 'Call';
-            selectLeg(orderLeg.strike, orderLeg.type, orderLeg.action === 'BTO' ? 'ASK' : 'BID');
-        }
-
-        function swapLegs() {
-            toggleCallPut();
-        }
-
-        function changeStrategyPreset(strat) {
-            showToast(`Estrategia configurada: ${strat}`, '📐');
-        }
-
-        // MODAL REVIEW & SEND (CONFIRMACIÓN)
-        function openReviewModal() {
-            const isLong = orderLeg.action === 'BTO';
-            const qty = orderLeg.qty;
-            const expDate = new Date(orderLeg.expTs ? orderLeg.expTs * 1000 : Date.now() + 172800000);
-            const months = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
-            const expStr = `${expDate.getUTCDate()} ${months[expDate.getUTCMonth()]} ${expDate.getUTCFullYear().toString().slice(-2)}`;
-            const orderText = `${isLong ? 'BUY' : 'SELL'} ${qty} ${currentSymbol} ${expStr} ${orderLeg.strike.toFixed(2)} ${orderLeg.type} @ ${orderLeg.limitPrice.toFixed(2)} LMT [Day]`;
-            
-            document.getElementById('modal-summary-text').innerText = orderText;
-            const premiumTotal = orderLeg.limitPrice * 100 * qty;
-            const totalComm = TASTY_COMMISSION * qty;
-            const totalDebit = premiumTotal + totalComm + 0.14;
-
-            document.getElementById('modal-cost-val').innerText = `$${premiumTotal.toFixed(2)} ${isLong ? 'Debit' : 'Credit'}`;
-            document.getElementById('modal-comm-val').innerText = `$${totalComm.toFixed(2)}`;
-            document.getElementById('modal-bp-effect').innerText = `$${totalDebit.toFixed(2)} ${isLong ? 'Debit' : 'Margin Req'}`;
-            
-            document.getElementById('modal-max-profit').innerText = document.getElementById('dock-max-profit').innerText;
-            document.getElementById('modal-max-loss').innerText = isLong ? `-$${totalDebit.toFixed(2)}` : document.getElementById('dock-max-loss').innerText;
-
-            document.getElementById('review-modal').classList.add('active');
-        }
-
-        function closeReviewModal() {
-            document.getElementById('review-modal').classList.remove('active');
-        }
-
-        // EJECUTAR ORDEN (COMPRA O VENTA DE OPCIONES)
-        function executeTastyOrder() {
-            closeReviewModal();
-            const qty = orderLeg.qty;
-            const fillPrice = orderLeg.limitPrice;
-            const premiumTotal = fillPrice * 100 * qty;
-            const comm = TASTY_COMMISSION * qty;
-            const isLong = orderLeg.action === 'BTO';
-
-            if (isLong) {
-                const totalCost = premiumTotal + comm + 0.14;
-                if (account.cash < totalCost) {
-                    return alert(`Buying Power insuficiente. Necesitas $${totalCost.toFixed(2)}, tienes disponible $${account.cash.toFixed(2)}.`);
-                }
-                account.cash -= totalCost;
-            } else {
-                const collatReq = orderLeg.type === 'PUT' ? (orderLeg.strike * 100 * qty) : (currentQuote.price * 100 * qty * 0.20);
-                if (account.cash < collatReq) {
-                    return alert(`Colateral insuficiente para vender corto. Requieres $${collatReq.toFixed(2)} de margen.`);
-                }
-                account.cash += (premiumTotal - comm - 0.14);
-                account.cash -= collatReq;
-                account.collateral += collatReq;
-            }
-
-            account.positions.push({
-                id: Date.now(),
-                symbol: currentSymbol,
-                action: orderLeg.action,
-                direction: isLong ? 'LONG' : 'SHORT',
-                type: orderLeg.type,
-                strike: orderLeg.strike,
-                qty: qty,
-                entryPrice: fillPrice,
-                markPrice: fillPrice,
-                collatHeld: isLong ? 0 : (orderLeg.strike * 100 * qty),
-                commission: comm + 0.14,
-                openTime: new Date().toLocaleTimeString(),
-                delta: isLong ? orderLeg.delta : -orderLeg.delta,
-                theta: isLong ? orderLeg.theta : -orderLeg.theta
-            });
-
-            saveLocalStorage();
-            updateAccountDisplay();
-            showToast(`¡Orden Ejecutada con Éxito en tastytrade! ${orderLeg.action} ${qty}ctto @ ${fillPrice.toFixed(2)}`, '🎉');
-        }
-
-        // CERRAR POSICIÓN
-        function closeTastyPosition(posId) {
-            const idx = account.positions.findIndex(p => p.id === posId);
-            if (idx === -1) return;
-            const pos = account.positions[idx];
-            const isLong = pos.direction === 'LONG';
-            const closePrice = pos.markPrice;
-            const pnl = isLong ? (closePrice - pos.entryPrice) * 100 * pos.qty : (pos.entryPrice - closePrice) * 100 * pos.qty;
-
-            if (isLong) {
-                account.cash += (closePrice * 100 * pos.qty);
-            } else {
-                account.collateral -= pos.collatHeld;
-                account.cash += pos.collatHeld;
-                account.cash -= (closePrice * 100 * pos.qty);
-            }
-
-            account.activity.unshift({
-                id: Date.now(),
-                date: new Date().toLocaleString('es-ES'),
-                symbol: pos.symbol,
-                type: pos.type,
-                strike: pos.strike,
-                pnl: pnl - pos.commission
-            });
-
-            account.positions.splice(idx, 1);
-            saveLocalStorage();
-            updateAccountDisplay();
-            showToast(`Posición cerrada. P&L: ${pnl >= 0 ? '+' : ''}$${pnl.toFixed(2)}`, pnl >= 0 ? '🟢' : '🔴');
-            switchView('positions');
-        }
-
-        // ACTUALIZAR SALDOS EN LA BARRA SUPERIOR
-        function updateAccountDisplay() {
-            let unrealized = 0;
-            let posValue = 0;
-
-            account.positions.forEach(p => {
-                const isLong = p.direction === 'LONG';
-                const pnl = isLong ? (p.markPrice - p.entryPrice) * 100 * p.qty : (p.entryPrice - p.markPrice) * 100 * p.qty;
-                unrealized += pnl;
-                if (isLong) posValue += (p.markPrice * 100 * p.qty);
-            });
-
-            const netLiq = account.cash + account.collateral + posValue;
-            const optBp = account.cash;
-            const stockBp = account.cash * 2;
-
-            document.getElementById('acc-net-liq').innerText = `$${netLiq.toFixed(2)}`;
-            document.getElementById('acc-pl-day').innerText = `$${unrealized.toFixed(2)}`;
-            document.getElementById('acc-pl-open').innerText = `$${unrealized.toFixed(2)}`;
-            document.getElementById('acc-opt-bp').innerText = `$${optBp.toFixed(2)}`;
-            document.getElementById('acc-stock-bp').innerText = `$${stockBp.toFixed(2)}`;
-
-            document.getElementById('set-cash-val').innerText = `$${account.cash.toFixed(2)}`;
-            document.getElementById('set-collat-val').innerText = `$${account.collateral.toFixed(2)}`;
-        }
-
-        // NAVEGACIÓN ENTRE VISTAS (POSITIONS, TRADE, ACTIVITY)
-        function switchView(viewName) {
-            document.querySelectorAll('.nav-item').forEach(btn => {
-                btn.classList.toggle('active', btn.innerText.toLowerCase().includes(viewName));
-            });
-
-            const chainViewport = document.getElementById('chain-viewport');
-            const dock = document.getElementById('tasty-dock');
-
-            if (viewName === 'trade') {
-                chainViewport.style.display = 'block';
-                dock.style.display = 'flex';
-                renderChainTable();
-            } else if (viewName === 'positions') {
-                dock.style.display = 'none';
-                renderPositionsView();
-            } else if (viewName === 'activity') {
-                dock.style.display = 'none';
-                renderActivityView();
-            }
-        }
-
-        function renderPositionsView() {
-            const vp = document.getElementById('chain-viewport');
-            let rowsHtml = '';
-            if (!account.positions.length) {
-                rowsHtml = '<tr><td colspan="10" style="padding: 40px; text-align: center; color: var(--text-muted);">No tienes posiciones abiertas en tastytrade.</td></tr>';
-            } else {
-                account.positions.forEach(p => {
-                    const isLong = p.direction === 'LONG';
-                    const pnl = isLong ? (p.markPrice - p.entryPrice) * 100 * p.qty : (p.entryPrice - p.markPrice) * 100 * p.qty;
-                    rowsHtml += `
-                        <tr class="chain-row">
-                            <td style="font-weight: 800; color: #fff; text-align: left; padding-left: 14px;">${p.symbol}</td>
-                            <td><span class="leg-pill-action ${isLong ? 'buy' : 'sell'}">${p.direction} ${p.type}</span></td>
-                            <td style="font-weight: 800; color: #fff;">$${p.strike.toFixed(2)}</td>
-                            <td>${p.qty}</td>
-                            <td>$${p.entryPrice.toFixed(2)}</td>
-                            <td style="font-weight: 800; color: #fff;">$${p.markPrice.toFixed(2)}</td>
-                            <td style="font-weight: 800; color: ${pnl >= 0 ? 'var(--tasty-green)' : 'var(--tasty-red)'}">${pnl >= 0 ? '+' : ''}$${pnl.toFixed(2)}</td>
-                            <td>${(p.delta * 100 * p.qty).toFixed(1)}</td>
-                            <td>${(p.theta * p.qty).toFixed(2)}/d</td>
-                            <td><button class="btn-strat-mode" onclick="closeTastyPosition(${p.id})">Close</button></td>
-                        </tr>
-                    `;
-                });
-            }
-
-            vp.innerHTML = `
-                <div style="padding: 16px; background: #101217; border-bottom: 1px solid var(--border-dim); display: flex; justify-content: space-between; align-items: center;">
-                    <span style="font-size: 14px; font-weight: 800; color: #fff;">Positions &amp; Balances</span>
-                    <button class="btn-strat-mode" onclick="switchView('trade')">Back to Table</button>
-                </div>
-                <table class="chain-table-tt">
-                    <thead>
-                        <tr>
-                            <th style="text-align: left; padding-left: 14px;">Symbol</th>
-                            <th>Side</th>
-                            <th>Strike</th>
-                            <th>Qty</th>
-                            <th>Trade Price</th>
-                            <th>Mark Price</th>
-                            <th>P/L Open</th>
-                            <th>Delta</th>
-                            <th>Theta</th>
-                            <th>Action</th>
-                        </tr>
-                    </thead>
-                    <tbody>${rowsHtml}</tbody>
-                </table>
-            `;
-        }
-
-        function renderActivityView() {
-            const vp = document.getElementById('chain-viewport');
-            let rowsHtml = '';
-            if (!account.activity.length) {
-                rowsHtml = '<tr><td colspan="5" style="padding: 40px; text-align: center; color: var(--text-muted);">No hay actividad de órdenes cerradas.</td></tr>';
-            } else {
-                account.activity.forEach(a => {
-                    rowsHtml += `
-                        <tr class="chain-row">
-                            <td style="text-align: left; padding-left: 14px;">${a.date}</td>
-                            <td style="font-weight: 800; color: #fff;">${a.symbol} $${a.strike.toFixed(2)} ${a.type}</td>
-                            <td>Filled</td>
-                            <td style="font-weight: 800; color: ${a.pnl >= 0 ? 'var(--tasty-green)' : 'var(--tasty-red)'}">${a.pnl >= 0 ? '+' : ''}$${a.pnl.toFixed(2)}</td>
-                        </tr>
-                    `;
-                });
-            }
-
-            vp.innerHTML = `
-                <div style="padding: 16px; background: #101217; border-bottom: 1px solid var(--border-dim); display: flex; justify-content: space-between; align-items: center;">
-                    <span style="font-size: 14px; font-weight: 800; color: #fff;">Order Activity Log</span>
-                    <button class="btn-strat-mode" onclick="switchView('trade')">Back to Table</button>
-                </div>
-                <table class="chain-table-tt">
-                    <thead>
-                        <tr>
-                            <th style="text-align: left; padding-left: 14px;">Time</th>
-                            <th>Order Details</th>
-                            <th>Status</th>
-                            <th>Realized P/L</th>
-                        </tr>
-                    </thead>
-                    <tbody>${rowsHtml}</tbody>
-                </table>
-            `;
-        }
-
-        function toggleWatchlist() {
-            const panel = document.getElementById('watchlist-panel');
-            panel.style.display = panel.style.display === 'none' ? 'flex' : 'none';
-        }
-
-        function switchMainTab(tab) {
-            document.querySelectorAll('.hdr-tab').forEach(t => t.classList.toggle('active', t.innerText.toLowerCase() === tab));
-            if (tab === 'trading') switchView('trade');
-            else if (tab === 'dashboard') switchView('positions');
-            else if (tab === 'manage') openAccountSettingsModal();
-        }
-
-        // MODAL SETTINGS & BACKUP
-        function openAccountSettingsModal() { document.getElementById('settings-modal').classList.add('active'); }
-        function closeAccountSettingsModal() { document.getElementById('settings-modal').classList.remove('active'); }
-
-        function exportAccountBackup() {
-            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(account, null, 2));
-            const dlAnchorElem = document.createElement('a');
-            dlAnchorElem.setAttribute("href", dataStr);
-            dlAnchorElem.setAttribute("download", `tastytrade_Paper_${new Date().toISOString().slice(0,10)}.json`);
-            dlAnchorElem.click();
-            showToast("Backup descargado con éxito", "💾");
-        }
-
-        function triggerImportBackup() { document.getElementById('import-file-input').click(); }
-
-        function importAccountBackup(e) {
-            const file = e.target.files[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = function(event) {
-                try {
-                    const imported = JSON.parse(event.target.result);
-                    if (typeof imported.cash === 'number') {
-                        account = imported;
-                        saveLocalStorage();
-                        updateAccountDisplay();
-                        closeAccountSettingsModal();
-                        showToast("Cuenta restaurada con éxito", "✅");
-                    }
-                } catch(err) { alert("Error al leer archivo de respaldo."); }
-            };
-            reader.readAsText(file);
-        }
-
-        function resetAccountData() {
-            if (confirm("¿Resetear cuenta de simulación tastytrade a $100,000 en efectivo?")) {
-                account = { cash: INITIAL_CASH, collateral: 0.00, positions: [], activity: [] };
-                saveLocalStorage();
-                updateAccountDisplay();
-                closeAccountSettingsModal();
-                showToast("Cuenta restablecida a $100,000", "🔄");
-            }
-        }
-
-        // STORAGE LOCAL
-        function saveLocalStorage() { localStorage.setItem('tastytrade_paper_acc', JSON.stringify(account)); }
-        function loadLocalStorage() {
-            const saved = localStorage.getItem('tastytrade_paper_acc');
-            if (saved) {
-                try { account = Object.assign(account, JSON.parse(saved)); } catch(e){}
-            }
-        }
-
-        // TOAST
-        function showToast(msg, icon = 'ℹ️') {
-            const t = document.getElementById('toast');
-            document.getElementById('toast-icon').innerText = icon;
-            document.getElementById('toast-msg').innerText = msg;
-            t.classList.add('show');
-            setTimeout(() => t.classList.remove('show'), 3000);
-        }
-
-        // FALLBACK DATOS LOCALES SI API ESTÁ OFFLINE
-        function fallbackLocalData(sym) {
-            const spotMap = {
-                'SLV': 52.03, 'GLD': 248.60, 'SPY': 585.40, 'QQQ': 495.20, 'NVDA': 214.10,
-                'TSLA': 354.70, 'AAPL': 235.40, 'MSFT': 432.20, 'META': 595.10, 'AMZN': 188.30
-            };
-            const spot = spotMap[sym] || 100.0;
-            currentQuote = {
-                name: `${sym} Asset`,
-                price: spot,
-                bid: Number((spot - 0.02).toFixed(2)),
-                ask: Number((spot + 0.02).toFixed(2)),
-                change: 0.85,
-                changePercent: 1.25,
-                volume: 1250000,
-                marketState: 'CLOSED'
-            };
-
-            const nowSec = Math.floor(Date.now() / 1000);
-            currentExpirations = [
-                nowSec + 172800,      // 2d
-                nowSec + 604800,      // 7d
-                nowSec + 1209600,     // 14d
-                nowSec + 2592000,     // 30d
-                nowSec + 3888000,     // 45d
-                nowSec + 7776000      // 90d
-            ];
-            selectedExpTs = currentExpirations[0];
-            orderLeg.expTs = selectedExpTs;
-            orderLeg.dte = 2;
-
-            const step = spot > 200 ? 5 : (spot > 50 ? 0.5 : 0.25);
-            const strikes = [];
-            for (let i = -7; i <= 7; i++) {
-                strikes.push(Number((spot + (i * step)).toFixed(2)));
-            }
-
-            chainCalls = strikes.map(s => {
-                const estPrice = Math.max(0.15, Number((spot - s > 0 ? (spot - s + 0.6) : (0.8 / (1 + (s - spot)))).toFixed(2)));
-                const spread = Math.max(0.02, Number((estPrice * 0.04).toFixed(2)));
-                return {
-                    strike: s,
-                    lastPrice: estPrice,
-                    bid: Math.max(0.01, Number((estPrice - spread/2).toFixed(2))),
-                    ask: Math.max(0.02, Number((estPrice + spread/2).toFixed(2))),
-                    delta: s < spot ? 0.70 : 0.30,
-                    theta: -0.05,
-                    iv: 32.5
-                };
-            });
-
-            chainPuts = strikes.map(s => {
-                const estPrice = Math.max(0.15, Number((s - spot > 0 ? (s - spot + 0.6) : (0.8 / (1 + (spot - s)))).toFixed(2)));
-                const spread = Math.max(0.02, Number((estPrice * 0.04).toFixed(2)));
-                return {
-                    strike: s,
-                    lastPrice: estPrice,
-                    bid: Math.max(0.01, Number((estPrice - spread/2).toFixed(2))),
-                    ask: Math.max(0.02, Number((estPrice + spread/2).toFixed(2))),
-                    delta: s > spot ? -0.70 : -0.30,
-                    theta: -0.05,
-                    iv: 32.5
-                };
-            });
-
-            renderQuoteBar();
-            renderExpirationBanner(2);
-            renderChainTable();
-            renderExpirationsDropdown();
-            selectLeg(strikes[Math.floor(strikes.length / 2)], 'PUT', 'ASK');
-        }
-    </script>
+        document.getElementById('chain-tbody').innerHTML = html;
+      } catch (e) {
+        showToast(e.message, true);
+      }
+    }
+
+    function openBuyModal(c) {
+      selectedContract = c;
+      document.getElementById('buy-title').textContent = `Comprar ${c.ticker} ${c.opt_type} $${Number(c.strike).toFixed(2)}`;
+      document.getElementById('buy-contract-info').innerHTML =
+        `<b>${c.occ}</b> · Vence: <b>${fmtExpHuman(c.expiration)}</b><br>Ask actual: <b>$${Number(c.eff_ask).toFixed(2)}</b> · Bid: $${Number(c.eff_bid).toFixed(2)}`;
+      document.getElementById('buy-type').value = 'MARKET';
+      document.getElementById('buy-limit-row').style.display = 'none';
+      document.getElementById('buy-limit').value = Number(c.eff_ask).toFixed(2);
+      document.getElementById('buy-qty').value = 1;
+      updateBuyCost();
+      document.getElementById('buy-modal').classList.add('open');
+    }
+
+    function toggleBuyLimit() {
+      const isLim = document.getElementById('buy-type').value === 'LIMIT';
+      document.getElementById('buy-limit-row').style.display = isLim ? 'grid' : 'none';
+      updateBuyCost();
+    }
+
+    function updateBuyCost() {
+      if (!selectedContract) return;
+      const qty = Math.max(1, parseInt(document.getElementById('buy-qty').value || '1', 10));
+      const px = document.getElementById('buy-type').value === 'LIMIT'
+        ? Number(document.getElementById('buy-limit').value || selectedContract.eff_ask)
+        : Number(selectedContract.eff_ask);
+      document.getElementById('buy-cost').textContent = fmtMoney(px * 100 * qty);
+    }
+
+    async function confirmBuy() {
+      if (!selectedContract) return;
+      try {
+        const res = await apiPost('/api/trade/buy', {
+          occ: selectedContract.occ,
+          qty: parseInt(document.getElementById('buy-qty').value || '1', 10),
+          order_type: document.getElementById('buy-type').value,
+          limit_price: document.getElementById('buy-limit').value,
+          tif: document.getElementById('buy-tif').value,
+          fallback_ask: selectedContract.eff_ask,
+          auto_tp_100: false,
+        });
+        closeModal('buy-modal');
+        showToast(res.status === 'PENDING_ORDER' ? res.message : `Compra ejecutada a $${Number(res.fill_price).toFixed(2)}`);
+        await loadPortfolio();
+        switchTab('positions');
+      } catch (e) {
+        showToast(e.message, true);
+      }
+    }
+
+    let sellingPos = null;
+
+    function openSellModal(posId) {
+      const p = portfolioData.positions.find(x => x.id === posId);
+      if (!p) return;
+      sellingPos = p;
+      document.getElementById('sell-title').textContent = `Vender ${p.ticker} ${p.opt_type} $${Number(p.strike).toFixed(2)}`;
+      document.getElementById('sell-info').innerHTML =
+        `Comprado a <b>$${Number(p.avg_price).toFixed(2)}</b> · Precio actual (Bid/Mark): <b>$${Number(p.current_price).toFixed(2)}</b> · Máx: ${p.qty} contrato(s)`;
+      document.getElementById('sell-type').value = 'MARKET';
+      document.getElementById('sell-limit-row').style.display = 'none';
+      document.getElementById('sell-qty').value = p.qty;
+      document.getElementById('sell-qty').max = p.qty;
+      document.getElementById('sell-limit').value = '';
+      document.getElementById('sell-tif').value = 'GTC';
+      updateSellTotal();
+      document.getElementById('sell-modal').classList.add('open');
+    }
+
+    function toggleSellLimit() {
+      const isLim = document.getElementById('sell-type').value === 'LIMIT';
+      document.getElementById('sell-limit-row').style.display = isLim ? 'grid' : 'none';
+      updateSellTotal();
+    }
+
+    function updateSellTotal() {
+      if (!sellingPos) return;
+      const qty = Math.max(1, Math.min(sellingPos.qty, parseInt(document.getElementById('sell-qty').value || '1', 10)));
+      const px = document.getElementById('sell-type').value === 'LIMIT'
+        ? Number(document.getElementById('sell-limit').value || sellingPos.current_price)
+        : Number(sellingPos.current_price);
+      document.getElementById('sell-total').textContent = fmtMoney(px * 100 * qty);
+    }
+
+    async function confirmSell() {
+      if (!sellingPos) return;
+      try {
+        const res = await apiPost('/api/trade/sell', {
+          position_id: sellingPos.id,
+          qty: parseInt(document.getElementById('sell-qty').value || String(sellingPos.qty), 10),
+          order_type: document.getElementById('sell-type').value,
+          limit_price: document.getElementById('sell-limit').value,
+          tif: document.getElementById('sell-tif').value,
+          fallback_price: sellingPos.current_price,
+        });
+        closeModal('sell-modal');
+        showToast(res.status === 'PENDING_ORDER' ? res.message : `Vendida a $${Number(res.exit_price).toFixed(2)}`);
+        await loadPortfolio();
+      } catch (e) {
+        showToast(e.message, true);
+      }
+    }
+
+    async function cancelOrder(orderId) {
+      try {
+        await apiPost('/api/order/cancel', { order_id: orderId });
+        showToast('Orden cancelada');
+        await loadPortfolio();
+      } catch (e) {
+        showToast(e.message, true);
+      }
+    }
+
+    async function resetAccount() {
+      const val = parseFloat(document.getElementById('reset-cash-input').value || '25000');
+      try {
+        await apiPost('/api/account/reset', { initial_cash: val });
+        showToast(`Cuenta reiniciada a ${fmtMoney(val)}`);
+        await loadPortfolio();
+      } catch (e) {
+        showToast(e.message, true);
+      }
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+
+    async function refreshAll() {
+      await loadPortfolio();
+      if (currentTab === 'trade') {
+        await loadWatchlist();
+        await loadOptionChain(currentSymbol, currentExpiration);
+      }
+    }
+
+    loadPortfolio();
+    setInterval(loadPortfolio, 10000);
+  </script>
 </body>
 </html>

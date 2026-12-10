@@ -1,4 +1,6 @@
 __pycache__/
 *.pyc
-.vercel
-node_modules/
+.vercel/
+portfolio.json
+portfolio.json.tmp
+.env

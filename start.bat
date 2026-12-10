@@ -1,11 +1,13 @@
 @echo off
 chcp 65001 > nul
-title OptionSim Pro - Servidor Real-Time
+title PaperTrading Pro - Clon uCharts (Alpaca Real-Time)
 echo ========================================================
-echo        OPTIONSIM PRO - PAPER TRADING REAL-TIME
+echo      PAPERTRADING PRO - CLON uCHARTS (ALPACA EN VIVO)
 echo ========================================================
-echo Conectando con datos reales de mercado (Yahoo Finance)...
-echo Servidor en ejecucion en: http://localhost:8000
+echo Activos: 14 Tickers (GrialTrading + GeminiTradingBot)
+echo Motor automatico: Take Profit, Stop Loss y Vencimientos
+echo Servidor en ejecucion en: http://localhost:8055
 echo.
+start "" http://localhost:8055
 python server.py
 pause
