@@ -5,8 +5,12 @@ import urllib.parse
 import json
 import time
 import os
+import re
 import uuid
+import base64
+import subprocess
 import threading
+import urllib.error
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
@@ -16,6 +20,24 @@ PORTFOLIO_FILE = os.path.join(DIRECTORY, "portfolio.json")
 
 ALPACA_KEY = os.environ.get("ALPACA_KEY", "PKY7JEMHUP2DTGC2O6JRKYVBIL")
 ALPACA_SECRET = os.environ.get("ALPACA_SECRET", "4HTAbku5sSLXedthNtsbp9KN42Khovu9eDuuL1ULfHbG")
+STATE_REPO = os.environ.get("STATE_REPO", "bertreria-hash/papertrading-state")
+
+
+def _resolve_github_token() -> str:
+    tok = os.environ.get("GITHUB_TOKEN", "").strip()
+    if tok:
+        return tok
+    try:
+        url = subprocess.check_output(["git", "-C", DIRECTORY, "remote", "get-url", "origin"], text=True, stderr=subprocess.DEVNULL).strip()
+        m = re.match(r"https://([^@]+)@github\.com/", url)
+        if m:
+            return m.group(1)
+    except Exception:
+        pass
+    return ""
+
+
+GITHUB_TOKEN = _resolve_github_token()
 NY_TZ = ZoneInfo("America/New_York")
 
 GRIAL_TICKERS = ["SPY", "QQQ", "BAC", "SLV", "USO", "LYFT", "CCL"]
@@ -309,6 +331,7 @@ class PortfolioEngine:
     def __init__(self, path: str):
         self.path = path
         self.lock = threading.Lock()
+        self._sync_lock = threading.Lock()
         self.data = self._load()
 
     def _default_data(self, initial_cash: float = 25000.0) -> dict:
@@ -320,7 +343,63 @@ class PortfolioEngine:
             "history": [],
         }
 
+    def _github_headers(self) -> dict:
+        return {
+            "Authorization": f"token {GITHUB_TOKEN}",
+            "Accept": "application/vnd.github+json",
+            "User-Agent": "papertrading-pro",
+        }
+
+    def _load_from_github(self) -> dict | None:
+        if not GITHUB_TOKEN or not STATE_REPO:
+            return None
+        url = f"https://api.github.com/repos/{STATE_REPO}/contents/portfolio.json"
+        try:
+            req = urllib.request.Request(url, headers=self._github_headers())
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                payload = json.loads(resp.read().decode("utf-8"))
+            raw = base64.b64decode(payload["content"]).decode("utf-8")
+            d = json.loads(raw)
+            for k in ("initial_cash", "cash", "positions", "orders", "history"):
+                if k not in d:
+                    return None
+            return d
+        except Exception as e:
+            print(f"[GitHub State Load] {e}")
+            return None
+
+    def _push_to_github(self, snapshot_json: str):
+        if not GITHUB_TOKEN or not STATE_REPO:
+            return
+        url = f"https://api.github.com/repos/{STATE_REPO}/contents/portfolio.json"
+        with self._sync_lock:
+            try:
+                sha = None
+                try:
+                    with urllib.request.urlopen(urllib.request.Request(url, headers=self._github_headers()), timeout=10) as r:
+                        sha = json.loads(r.read().decode("utf-8")).get("sha")
+                except urllib.error.HTTPError:
+                    pass
+                body = {
+                    "message": f"Sync portfolio {ny_now().strftime('%Y-%m-%d %H:%M:%S NY')}",
+                    "content": base64.b64encode(snapshot_json.encode("utf-8")).decode("ascii"),
+                }
+                if sha:
+                    body["sha"] = sha
+                req = urllib.request.Request(url, data=json.dumps(body).encode("utf-8"), headers=self._github_headers(), method="PUT")
+                with urllib.request.urlopen(req, timeout=12):
+                    pass
+            except Exception as e:
+                print(f"[GitHub State Save] {e}")
+
     def _load(self) -> dict:
+        remote = self._load_from_github()
+        if remote is not None:
+            tmp = self.path + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(remote, f, indent=2, ensure_ascii=False)
+            os.replace(tmp, self.path)
+            return remote
         if os.path.exists(self.path):
             try:
                 with open(self.path, "r", encoding="utf-8") as f:
@@ -337,10 +416,13 @@ class PortfolioEngine:
 
     def _save_unlocked(self, d: dict | None = None):
         target = d if d is not None else self.data
+        raw_json = json.dumps(target, indent=2, ensure_ascii=False)
         tmp = self.path + ".tmp"
         with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(target, f, indent=2, ensure_ascii=False)
+            f.write(raw_json)
         os.replace(tmp, self.path)
+        if GITHUB_TOKEN and STATE_REPO:
+            threading.Thread(target=self._push_to_github, args=(raw_json,), daemon=True).start()
 
     def _extract_live_prices(self, snap: dict) -> dict:
         q = snap.get("latestQuote") or {}
@@ -977,7 +1059,7 @@ class PaperTradingHandler(http.server.SimpleHTTPRequestHandler):
 
         try:
             if path == "/api/health":
-                return self._send_json({"ok": True, "ny_time": ny_now().isoformat(timespec="seconds")})
+                return self._send_json({"ok": True, "remote_sync": bool(GITHUB_TOKEN), "ny_time": ny_now().isoformat(timespec="seconds")})
             if path == "/api/watchlist":
                 extra = qs.get("extra", [""])[0].split(",")
                 return self._send_json({"tickers": alpaca.get_watchlist(extra)})
