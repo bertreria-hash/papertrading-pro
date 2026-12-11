@@ -332,6 +332,8 @@ class PortfolioEngine:
         self.path = path
         self.lock = threading.Lock()
         self._sync_lock = threading.Lock()
+        self.last_sync_ok = None
+        self.last_sync_error = None
         self.data = self._load()
 
     def _default_data(self, initial_cash: float = 25000.0) -> dict:
@@ -386,10 +388,17 @@ class PortfolioEngine:
                 }
                 if sha:
                     body["sha"] = sha
-                req = urllib.request.Request(url, data=json.dumps(body).encode("utf-8"), headers=self._github_headers(), method="PUT")
+                req = urllib.request.Request(
+                    url,
+                    data=json.dumps(body).encode("utf-8"),
+                    headers={**self._github_headers(), "Content-Type": "application/json"},
+                    method="PUT",
+                )
                 with urllib.request.urlopen(req, timeout=12):
-                    pass
+                    self.last_sync_ok = ny_now().isoformat(timespec="seconds")
+                    self.last_sync_error = None
             except Exception as e:
+                self.last_sync_error = str(e)
                 print(f"[GitHub State Save] {e}")
 
     def _load(self) -> dict:
@@ -1068,7 +1077,13 @@ class PaperTradingHandler(http.server.SimpleHTTPRequestHandler):
 
         try:
             if path == "/api/health":
-                return self._send_json({"ok": True, "remote_sync": bool(GITHUB_TOKEN), "ny_time": ny_now().isoformat(timespec="seconds")})
+                return self._send_json({
+                    "ok": True,
+                    "remote_sync": bool(GITHUB_TOKEN),
+                    "last_sync_ok": portfolio.last_sync_ok,
+                    "last_sync_error": portfolio.last_sync_error,
+                    "ny_time": ny_now().isoformat(timespec="seconds"),
+                })
             if path == "/api/watchlist":
                 extra = qs.get("extra", [""])[0].split(",")
                 return self._send_json({"tickers": alpaca.get_watchlist(extra)})
