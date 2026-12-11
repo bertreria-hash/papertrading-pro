@@ -40,8 +40,8 @@ def _resolve_github_token() -> str:
 GITHUB_TOKEN = _resolve_github_token()
 NY_TZ = ZoneInfo("America/New_York")
 
-GRIAL_TICKERS = ["SPY", "QQQ", "BAC", "SLV", "USO", "LYFT", "CCL"]
-GEMINI_TICKERS = ["DKNG", "NFLX", "HL", "AA", "NKE", "CMG", "CLF"]
+GRIAL_TICKERS = ["SPY", "QQQ", "BAC", "SLV", "USO", "LYFT", "CCL", "WULF", "IREN", "IBIT"]
+GEMINI_TICKERS = ["DKNG", "NFLX", "HL", "AA", "NKE", "CMG", "CLF", "SOFI"]
 ALL_TICKERS = GRIAL_TICKERS + GEMINI_TICKERS
 
 
